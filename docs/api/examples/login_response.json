@@ -1,0 +1,14 @@
+{
+  "success": true,
+  "message": "Login successful",
+  "data": {
+    "token": "1|a8Fk3xxxxxxxxxxxxxxxx",
+    "user": {
+      "id": 3,
+      "name": "Ahmad",
+      "phone": "0991234567",
+      "role": "borrower",
+      "locale": "ar"
+    }
+  }
+}
