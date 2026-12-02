@@ -1,0 +1,407 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Library Borrowing API",
+    "version": "1.0.0",
+    "description": "Backend contract for the book borrowing app (Flutter + Laravel).\n\nConventions:\n- Every response uses one envelope. Success: { success: true, message, data }. Error: { success: false, message, errors }.\n- JSON fields are snake_case. Optional fields are returned as null, never omitted.\n- Always send the header Accept: application/json.\n- Send Accept-Language: ar or en. Any other value falls back to en.\n- Protected endpoints need the header Authorization: Bearer <token>. Tokens expire after 7 days and then return 401.\n- Status codes: 200, 201, 401 (missing or invalid token), 403 (wrong role), 404, 422 (validation), 429 (rate limit), 500."
+  },
+  "servers": [
+    { "url": "http://127.0.0.1:8000/api/v1", "description": "Local development" }
+  ],
+  "tags": [
+    { "name": "Auth", "description": "Register, login, logout and current user" },
+    { "name": "Profile", "description": "Profile settings and device token" }
+  ],
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": ["Auth"],
+        "operationId": "register",
+        "summary": "Register a new borrower account",
+        "description": "The role is always borrower. The locale is stored from the Accept-Language header. The response already contains a token, so the app can sign the user in directly.",
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RegisterRequest" },
+              "example": {
+                "name": "Ahmad",
+                "phone": "0991234567",
+                "password": "secret1",
+                "password_confirmation": "secret1"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Account created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthResponse" },
+                "example": {
+                  "success": true,
+                  "message": "Registered successfully",
+                  "data": {
+                    "token": "1|a8Fk3xxxxxxxxxxxxxxxx",
+                    "user": { "id": 3, "name": "Ahmad", "phone": "0991234567", "role": "borrower", "locale": "ar" }
+                  }
+                }
+              }
+            }
+          },
+          "422": { "$ref": "#/components/responses/ValidationError" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "operationId": "login",
+        "summary": "Login with phone and password",
+        "description": "Wrong phone or wrong password return the same 422 message on the phone field, so the API never reveals whether a phone is registered. Limited to 5 attempts per minute per phone and IP (then 429).",
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LoginRequest" },
+              "example": { "phone": "0991234567", "password": "123456" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login successful",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthResponse" },
+                "example": {
+                  "success": true,
+                  "message": "Login successful",
+                  "data": {
+                    "token": "1|a8Fk3xxxxxxxxxxxxxxxx",
+                    "user": { "id": 3, "name": "Ahmad", "phone": "0991234567", "role": "borrower", "locale": "ar" }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed or wrong credentials",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed",
+                  "errors": { "phone": ["Phone number or password is incorrect."] }
+                }
+              }
+            }
+          },
+          "429": { "$ref": "#/components/responses/TooManyRequests" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "operationId": "logout",
+        "summary": "Logout (revokes the current token only)",
+        "description": "Other tokens of the same user stay valid. After this call the same token returns 401.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "responses": {
+          "200": {
+            "description": "Logged out",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/NullResponse" },
+                "example": { "success": true, "message": "Logged out", "data": null }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthenticated" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": ["Auth"],
+        "operationId": "me",
+        "summary": "Get the current user",
+        "description": "Use it on app start to restore the session and to read the role (owner or borrower) for routing.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "responses": {
+          "200": {
+            "description": "Current user",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UserResponse" },
+                "example": {
+                  "success": true,
+                  "message": "OK",
+                  "data": { "id": 3, "name": "Ahmad", "phone": "0991234567", "role": "borrower", "locale": "ar" }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthenticated" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/profile": {
+      "put": {
+        "tags": ["Profile"],
+        "operationId": "updateProfile",
+        "summary": "Update name and/or language",
+        "description": "Send only the fields you want to change. Call it when the user switches language in settings.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateProfileRequest" },
+              "example": { "name": "Ahmad Updated", "locale": "en" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile updated",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UserResponse" },
+                "example": {
+                  "success": true,
+                  "message": "Profile updated",
+                  "data": { "id": 3, "name": "Ahmad Updated", "phone": "0991234567", "role": "borrower", "locale": "en" }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthenticated" },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed",
+                  "errors": { "locale": ["The selected locale is invalid."] }
+                }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/device-token": {
+      "post": {
+        "tags": ["Profile"],
+        "operationId": "saveDeviceToken",
+        "summary": "Save the device push token",
+        "description": "Stores the FCM token for the current user. Safe to call again whenever the token changes.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/DeviceTokenRequest" },
+              "example": { "fcm_token": "abc123" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/NullResponse" },
+                "example": { "success": true, "message": "Device token saved", "data": null }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthenticated" },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed",
+                  "errors": { "fcm_token": ["The fcm token field is required."] }
+                }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "description": "Sanctum token returned by register or login" }
+    },
+    "parameters": {
+      "AcceptLanguage": {
+        "name": "Accept-Language",
+        "in": "header",
+        "required": false,
+        "description": "Response language. Any value other than ar or en falls back to en.",
+        "schema": { "type": "string", "enum": ["ar", "en"], "default": "en" }
+      }
+    },
+    "responses": {
+      "Unauthenticated": {
+        "description": "Missing, invalid, expired or revoked token. The app must clear the token and go to the login screen.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": { "success": false, "message": "Unauthenticated", "errors": null }
+          }
+        }
+      },
+      "ValidationError": {
+        "description": "Validation failed. errors maps each field name to a list of messages.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": {
+              "success": false,
+              "message": "Validation failed",
+              "errors": { "phone": ["The phone has already been taken."] }
+            }
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "Rate limit reached. Wait for the number of seconds in the Retry-After header.",
+        "headers": {
+          "Retry-After": { "description": "Seconds to wait", "schema": { "type": "integer" } }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": { "success": false, "message": "Too many requests", "errors": null }
+          }
+        }
+      },
+      "ServerError": {
+        "description": "Unexpected server error. No internal details are exposed.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": { "success": false, "message": "Server error", "errors": null }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "User": {
+        "type": "object",
+        "required": ["id", "name", "phone", "role", "locale"],
+        "properties": {
+          "id": { "type": "integer", "example": 3 },
+          "name": { "type": "string", "example": "Ahmad" },
+          "phone": { "type": "string", "example": "0991234567" },
+          "role": { "type": "string", "enum": ["owner", "borrower"] },
+          "locale": { "type": "string", "enum": ["ar", "en"] }
+        }
+      },
+      "AuthData": {
+        "type": "object",
+        "required": ["token", "user"],
+        "properties": {
+          "token": { "type": "string", "example": "1|a8Fk3xxxxxxxxxxxxxxxx" },
+          "user": { "$ref": "#/components/schemas/User" }
+        }
+      },
+      "AuthResponse": {
+        "type": "object",
+        "required": ["success", "message", "data"],
+        "properties": {
+          "success": { "type": "boolean", "example": true },
+          "message": { "type": "string" },
+          "data": { "$ref": "#/components/schemas/AuthData" }
+        }
+      },
+      "UserResponse": {
+        "type": "object",
+        "required": ["success", "message", "data"],
+        "properties": {
+          "success": { "type": "boolean", "example": true },
+          "message": { "type": "string" },
+          "data": { "$ref": "#/components/schemas/User" }
+        }
+      },
+      "NullResponse": {
+        "type": "object",
+        "required": ["success", "message", "data"],
+        "properties": {
+          "success": { "type": "boolean", "example": true },
+          "message": { "type": "string" },
+          "data": { "type": "object", "nullable": true, "example": null }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["success", "message", "errors"],
+        "properties": {
+          "success": { "type": "boolean", "example": false },
+          "message": { "type": "string" },
+          "errors": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": ["name", "phone", "password", "password_confirmation"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 100 },
+          "phone": { "type": "string", "pattern": "^[0-9]{9,15}$", "description": "Digits only, 9 to 15 characters, unique" },
+          "password": { "type": "string", "minLength": 6 },
+          "password_confirmation": { "type": "string", "description": "Must equal password" }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["phone", "password"],
+        "properties": {
+          "phone": { "type": "string" },
+          "password": { "type": "string" }
+        }
+      },
+      "UpdateProfileRequest": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "maxLength": 100 },
+          "locale": { "type": "string", "enum": ["ar", "en"] }
+        }
+      },
+      "DeviceTokenRequest": {
+        "type": "object",
+        "required": ["fcm_token"],
+        "properties": {
+          "fcm_token": { "type": "string", "maxLength": 255 }
+        }
+      }
+    }
+  }
+}
