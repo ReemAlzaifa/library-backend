@@ -9,20 +9,18 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        User::create([
-            'name' => 'Library Owner',
-            'phone' => '0990000001',
-            'password' => '123456',
-            'role' => 'owner',
-            'locale' => 'ar',
-        ]);
+        $this->make('Library Owner', '0990000001', 'owner');
+        $this->make('Ahmad', '0991234567', 'borrower');
+    }
 
-        User::create([
-            'name' => 'Ahmad',
-            'phone' => '0991234567',
+    private function make(string $name, string $phone, string $role): void
+    {
+        $user = new User([
+            'name' => $name,
+            'phone' => $phone,
             'password' => '123456',
-            'role' => 'borrower',
             'locale' => 'ar',
         ]);
+        $user->forceFill(['role' => $role])->save();
     }
 }

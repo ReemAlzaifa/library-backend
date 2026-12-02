@@ -12,7 +12,7 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
-    protected $fillable = ['name', 'phone', 'password', 'role', 'locale', 'fcm_token'];
+    protected $fillable = ['name', 'phone', 'password', 'locale', 'fcm_token'];
 
     protected $hidden = ['password', 'remember_token'];
 
