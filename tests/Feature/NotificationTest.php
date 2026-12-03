@@ -112,4 +112,55 @@ class NotificationTest extends TestCase
         $this->assertStringContainsString('Test Book', $n->body);
         $this->assertStringContainsString('يوم', $n->body);
     }
+
+    private function makeReminderItem(string $returnDate): User
+    {
+        $borrower = $this->makeUser('borrower', '0991111111', 'ar');
+        $category = Category::forceCreate(['name' => 'Test']);
+        $book = Book::forceCreate([
+            'category_id' => $category->id, 'title' => 'Test Book', 'author' => 'A',
+            'description' => 'D', 'price' => 10, 'quantity' => 5,
+        ]);
+        $order = Order::forceCreate([
+            'user_id' => $borrower->id, 'status' => 'sent', 'payment_status' => 'unpaid',
+            'payment_method' => 'cash', 'address' => 'X', 'latitude' => 1, 'longitude' => 1, 'total_price' => 10,
+        ]);
+        OrderItem::forceCreate([
+            'order_id' => $order->id, 'book_id' => $book->id, 'quantity' => 1,
+            'unit_price' => 10, 'return_date' => $returnDate,
+        ]);
+
+        return $borrower;
+    }
+
+    public function test_return_reminder_due_today_uses_today_text(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-06-15 10:00:00'));
+        $borrower = $this->makeReminderItem('2026-06-15');
+
+        $this->artisan('reminders:send-returns')->assertSuccessful();
+
+        $n = Notification::where('user_id', $borrower->id)->where('type', 'return_reminder')->firstOrFail();
+        $this->assertStringContainsString('Test Book', $n->body);
+        // "اليوم"
+        $this->assertStringContainsString("\u{0627}\u{0644}\u{064A}\u{0648}\u{0645}", $n->body);
+        // مستحق اليوم: ما في رقم أيام بالنص
+        $this->assertDoesNotMatchRegularExpression('/\d/', $n->body);
+    }
+
+    public function test_overdue_return_reminder_uses_plural_overdue_text(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-06-15 10:00:00'));
+        $borrower = $this->makeReminderItem('2026-06-13');
+
+        $this->artisan('reminders:send-returns')->assertSuccessful();
+
+        $n = Notification::where('user_id', $borrower->id)->where('type', 'return_reminder')->firstOrFail();
+        $this->assertStringContainsString('Test Book', $n->body);
+        // "متأخر"
+        $this->assertStringContainsString("\u{0645}\u{062A}\u{0623}\u{062E}\u{0631}", $n->body);
+        // "أيام" (جمع) + الرقم 2
+        $this->assertStringContainsString("\u{0623}\u{064A}\u{0627}\u{0645}", $n->body);
+        $this->assertStringContainsString('2', $n->body);
+    }
 }
