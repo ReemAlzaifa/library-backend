@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BookController;
 use App\Http\Controllers\CategoryController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,4 +20,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/device-token', [AuthController::class, 'deviceToken']);
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::post('/categories', [CategoryController::class, 'store'])->middleware('role:owner');
+    Route::get('/books', [BookController::class, 'index']);
+    Route::get('/books/{book}', [BookController::class, 'show']);
+    Route::post('/books', [BookController::class, 'store'])->middleware('role:owner');
+    Route::put('/books/{book}', [BookController::class, 'update'])->middleware('role:owner');
+    Route::delete('/books/{book}', [BookController::class, 'destroy'])->middleware('role:owner');
 });
