@@ -53,7 +53,7 @@
                 ],
                 "operationId": "register",
                 "summary": "Register a new borrower account",
-                "description": "The role is always borrower. The locale is stored from the Accept-Language header. The response already contains a token, so the app can sign the user in directly.",
+                "description": "The role is always borrower. The locale is stored from the Accept-Language header. The response already contains a token, so the app can sign the user in directly. Limited to 10 requests per minute per IP (then 429).",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/AcceptLanguage"
@@ -102,6 +102,9 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
                     },
                     "500": {
                         "$ref": "#/components/responses/ServerError"
@@ -1180,7 +1183,7 @@
                 ],
                 "operationId": "createOrder",
                 "summary": "Create an order (borrower only)",
-                "description": "Prices and total are computed by the server. Stock is not deducted at creation; it is deducted once when the status becomes sent.",
+                "description": "Prices and total are computed by the server. Stock is not deducted at creation; it is deducted once when the status becomes sent. Limited to 10 requests per minute per user (then 429).",
                 "security": [
                     {
                         "bearerAuth": []
@@ -1271,6 +1274,9 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
                     },
                     "500": {
                         "$ref": "#/components/responses/ServerError"
