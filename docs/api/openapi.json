@@ -27,6 +27,10 @@
         {
             "name": "Books",
             "description": "Books catalog and stock management"
+        },
+        {
+            "name": "Orders",
+            "description": "Create and track book orders"
         }
     ],
     "paths": {
@@ -1084,6 +1088,468 @@
                     }
                 }
             }
+        },
+        "/orders": {
+            "get": {
+                "tags": [
+                    "Orders"
+                ],
+                "operationId": "listOrders",
+                "summary": "List orders (borrower: own orders only; owner: all)",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "preparing",
+                                "sent",
+                                "received"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 50,
+                            "default": 15
+                        },
+                        "description": "Capped at 50 (enhancement beyond the plan)"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated orders, newest first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrderListResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Orders"
+                ],
+                "operationId": "createOrder",
+                "summary": "Create an order (borrower only)",
+                "description": "Prices and total are computed by the server. Stock is not deducted at creation; it is deducted once when the status becomes sent.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateOrderRequest"
+                            },
+                            "example": {
+                                "address": "Damascus - Mazzeh",
+                                "latitude": 33.5138,
+                                "longitude": 36.2765,
+                                "payment_method": "cash",
+                                "items": [
+                                    {
+                                        "book_id": 12,
+                                        "quantity": 1,
+                                        "return_date": "2026-12-25"
+                                    },
+                                    {
+                                        "book_id": 7,
+                                        "quantity": 2,
+                                        "return_date": "2026-12-30"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Order created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrderResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "Order created",
+                                    "data": {
+                                        "id": 101,
+                                        "status": "preparing",
+                                        "payment_status": "unpaid",
+                                        "payment_method": "cash",
+                                        "address": "Damascus - Mazzeh",
+                                        "latitude": 33.5138,
+                                        "longitude": 36.2765,
+                                        "total_price": 46.5,
+                                        "created_at": "2026-12-01T10:30:00Z",
+                                        "borrower": {
+                                            "id": 3,
+                                            "name": "Ahmad",
+                                            "phone": "0991234567"
+                                        },
+                                        "items": [
+                                            {
+                                                "id": 1,
+                                                "book": {
+                                                    "id": 12,
+                                                    "title": "Clean Code"
+                                                },
+                                                "quantity": 1,
+                                                "unit_price": 15.5,
+                                                "return_date": "2026-12-25",
+                                                "days_remaining": 24
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
+        },
+        "/orders/{id}": {
+            "get": {
+                "tags": [
+                    "Orders"
+                ],
+                "operationId": "getOrder",
+                "summary": "Get an order",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Order id"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Order",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrderResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "OK",
+                                    "data": {
+                                        "id": 101,
+                                        "status": "preparing",
+                                        "payment_status": "unpaid",
+                                        "payment_method": "cash",
+                                        "address": "Damascus - Mazzeh",
+                                        "latitude": 33.5138,
+                                        "longitude": 36.2765,
+                                        "total_price": 46.5,
+                                        "created_at": "2026-12-01T10:30:00Z",
+                                        "borrower": {
+                                            "id": 3,
+                                            "name": "Ahmad",
+                                            "phone": "0991234567"
+                                        },
+                                        "items": [
+                                            {
+                                                "id": 1,
+                                                "book": {
+                                                    "id": 12,
+                                                    "title": "Clean Code"
+                                                },
+                                                "quantity": 1,
+                                                "unit_price": 15.5,
+                                                "return_date": "2026-12-25",
+                                                "days_remaining": 24
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
+        },
+        "/orders/{id}/status": {
+            "patch": {
+                "tags": [
+                    "Orders"
+                ],
+                "operationId": "updateOrderStatus",
+                "summary": "Update order status",
+                "description": "Forward-only transitions: preparing to sent (owner), sent to received (owner or the order's borrower). A borrower may only set received. Moving to sent deducts stock once; if stock is insufficient the response is 422 with errors.status as an array and nothing is deducted.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Order id"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateOrderStatusRequest"
+                            },
+                            "example": {
+                                "status": "sent"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Status updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrderResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "Status updated",
+                                    "data": {
+                                        "id": 101,
+                                        "status": "sent",
+                                        "payment_status": "unpaid",
+                                        "payment_method": "cash",
+                                        "address": "Damascus - Mazzeh",
+                                        "latitude": 33.5138,
+                                        "longitude": 36.2765,
+                                        "total_price": 46.5,
+                                        "created_at": "2026-12-01T10:30:00Z",
+                                        "borrower": {
+                                            "id": 3,
+                                            "name": "Ahmad",
+                                            "phone": "0991234567"
+                                        },
+                                        "items": [
+                                            {
+                                                "id": 1,
+                                                "book": {
+                                                    "id": 12,
+                                                    "title": "Clean Code"
+                                                },
+                                                "quantity": 1,
+                                                "unit_price": 15.5,
+                                                "return_date": "2026-12-25",
+                                                "days_remaining": 24
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
+        },
+        "/orders/{id}/payment": {
+            "patch": {
+                "tags": [
+                    "Orders"
+                ],
+                "operationId": "updateOrderPayment",
+                "summary": "Update payment status (owner only)",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Order id"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateOrderPaymentRequest"
+                            },
+                            "example": {
+                                "payment_status": "paid"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Payment updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrderResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "Payment updated",
+                                    "data": {
+                                        "id": 101,
+                                        "status": "preparing",
+                                        "payment_status": "paid",
+                                        "payment_method": "cash",
+                                        "address": "Damascus - Mazzeh",
+                                        "latitude": 33.5138,
+                                        "longitude": 36.2765,
+                                        "total_price": 46.5,
+                                        "created_at": "2026-12-01T10:30:00Z",
+                                        "borrower": {
+                                            "id": 3,
+                                            "name": "Ahmad",
+                                            "phone": "0991234567"
+                                        },
+                                        "items": [
+                                            {
+                                                "id": 1,
+                                                "book": {
+                                                    "id": 12,
+                                                    "title": "Clean Code"
+                                                },
+                                                "quantity": 1,
+                                                "unit_price": 15.5,
+                                                "return_date": "2026-12-25",
+                                                "days_remaining": 24
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -1178,6 +1644,36 @@
                         "example": {
                             "success": false,
                             "message": "Server error",
+                            "errors": null
+                        }
+                    }
+                }
+            },
+            "Forbidden": {
+                "description": "Not allowed for this role or action. The message text may vary (Forbidden / Request failed); rely on the status code only.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ErrorResponse"
+                        },
+                        "example": {
+                            "success": false,
+                            "message": "Forbidden",
+                            "errors": null
+                        }
+                    }
+                }
+            },
+            "NotFound": {
+                "description": "Not found (a borrower requesting another borrower's order also gets 404)",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ErrorResponse"
+                        },
+                        "example": {
+                            "success": false,
+                            "message": "Not found",
                             "errors": null
                         }
                     }
@@ -1616,6 +2112,258 @@
                     "quantity": {
                         "type": "integer",
                         "minimum": 0
+                    }
+                }
+            },
+            "OrderItem": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "book": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "title": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "quantity": {
+                        "type": "integer"
+                    },
+                    "unit_price": {
+                        "type": "number",
+                        "format": "float"
+                    },
+                    "return_date": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "YYYY-MM-DD"
+                    },
+                    "days_remaining": {
+                        "type": "integer",
+                        "description": "Computed by the server; negative if the return date has passed"
+                    }
+                }
+            },
+            "Order": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "preparing",
+                            "sent",
+                            "received"
+                        ]
+                    },
+                    "payment_status": {
+                        "type": "string",
+                        "enum": [
+                            "unpaid",
+                            "paid"
+                        ]
+                    },
+                    "payment_method": {
+                        "type": "string",
+                        "enum": [
+                            "cash",
+                            "card"
+                        ]
+                    },
+                    "address": {
+                        "type": "string"
+                    },
+                    "latitude": {
+                        "type": "number",
+                        "format": "float"
+                    },
+                    "longitude": {
+                        "type": "number",
+                        "format": "float"
+                    },
+                    "total_price": {
+                        "type": "number",
+                        "format": "float"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "ISO 8601 UTC"
+                    },
+                    "borrower": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "phone": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OrderItem"
+                        }
+                    }
+                }
+            },
+            "OrderResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean"
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/Order"
+                    }
+                }
+            },
+            "OrderListData": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Order"
+                        }
+                    },
+                    "meta": {
+                        "type": "object",
+                        "properties": {
+                            "current_page": {
+                                "type": "integer"
+                            },
+                            "last_page": {
+                                "type": "integer"
+                            },
+                            "per_page": {
+                                "type": "integer"
+                            },
+                            "total": {
+                                "type": "integer"
+                            }
+                        }
+                    }
+                }
+            },
+            "OrderListResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean"
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/OrderListData"
+                    }
+                }
+            },
+            "CreateOrderRequest": {
+                "type": "object",
+                "required": [
+                    "address",
+                    "latitude",
+                    "longitude",
+                    "payment_method",
+                    "items"
+                ],
+                "properties": {
+                    "address": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "latitude": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                    },
+                    "longitude": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                    },
+                    "payment_method": {
+                        "type": "string",
+                        "enum": [
+                            "cash",
+                            "card"
+                        ]
+                    },
+                    "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                            "type": "object",
+                            "required": [
+                                "book_id",
+                                "quantity",
+                                "return_date"
+                            ],
+                            "properties": {
+                                "book_id": {
+                                    "type": "integer",
+                                    "description": "Must be distinct within the order"
+                                },
+                                "quantity": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "return_date": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "description": "YYYY-MM-DD, must be after today"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "UpdateOrderStatusRequest": {
+                "type": "object",
+                "required": [
+                    "status"
+                ],
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "preparing",
+                            "sent",
+                            "received"
+                        ]
+                    }
+                }
+            },
+            "UpdateOrderPaymentRequest": {
+                "type": "object",
+                "required": [
+                    "payment_status"
+                ],
+                "properties": {
+                    "payment_status": {
+                        "type": "string",
+                        "enum": [
+                            "unpaid",
+                            "paid"
+                        ]
                     }
                 }
             }
