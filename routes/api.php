@@ -6,6 +6,7 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
@@ -38,4 +39,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/favorites', [FavoriteController::class, 'index'])->middleware('role:borrower');
     Route::post('/favorites/{book}', [FavoriteController::class, 'store'])->middleware('role:borrower');
     Route::delete('/favorites/{book}', [FavoriteController::class, 'destroy'])->middleware('role:borrower');
+    Route::get('/reports/summary', [ReportController::class, 'summary'])->middleware('role:owner');
 });
