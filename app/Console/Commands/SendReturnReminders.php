@@ -35,13 +35,16 @@ class SendReturnReminders extends Command
                 continue;
             }
 
-            $days = max(0, (int) $today->diffInDays($item->return_date->copy()->startOfDay(), false));
+            $diff = (int) $today->diffInDays($item->return_date->copy()->startOfDay(), false);
+            $bodyKey = $diff > 0 ? 'body_before' : ($diff === 0 ? 'body_today' : 'body_overdue');
+            $days = abs($diff);
 
             $notifications->create(
                 $item->order->borrower,
                 'return_reminder',
                 ['book' => $item->book->title, 'days' => $days],
-                ['order_id' => $item->order_id, 'book_id' => $item->book_id]
+                ['order_id' => $item->order_id, 'book_id' => $item->book_id],
+                $bodyKey
             );
             $count++;
         }
