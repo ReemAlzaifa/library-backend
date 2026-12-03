@@ -25,6 +25,20 @@ class NotificationService
         return $query->orderByDesc('id')->paginate($perPage);
     }
 
+    public function create(User $user, string $type, array $params, array $data): Notification
+    {
+        $locale = in_array($user->locale, ['ar', 'en'], true) ? $user->locale : 'en';
+
+        return Notification::create([
+            'user_id' => $user->id,
+            'type' => $type,
+            'title' => __("notifications.{$type}.title", $params, $locale),
+            'body' => __("notifications.{$type}.body", $params, $locale),
+            'data' => $data,
+            'is_read' => false,
+        ]);
+    }
+
     public function markAsRead(User $user, Notification $notification): Notification
     {
         // إشعار مستخدم ثاني = 404
