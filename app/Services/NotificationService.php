@@ -25,7 +25,7 @@ class NotificationService
         return $query->orderByDesc('id')->paginate($perPage);
     }
 
-    public function create(User $user, string $type, array $params, array $data): Notification
+    public function create(User $user, string $type, array $params, array $data, ?string $bodyKey = null): Notification
     {
         $locale = in_array($user->locale, ['ar', 'en'], true) ? $user->locale : 'en';
 
@@ -33,7 +33,9 @@ class NotificationService
             'user_id' => $user->id,
             'type' => $type,
             'title' => __("notifications.{$type}.title", $params, $locale),
-            'body' => __("notifications.{$type}.body", $params, $locale),
+            'body' => $bodyKey === null
+                ? __("notifications.{$type}.body", $params, $locale)
+                : trans_choice("notifications.{$type}.{$bodyKey}", (int) ($params['days'] ?? 1), $params, $locale),
             'data' => $data,
             'is_read' => false,
         ]);
