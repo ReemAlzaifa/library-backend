@@ -1,0 +1,8 @@
+{
+  "success": false,
+  "message": "Validation failed",
+  "errors": {
+    "phone": ["The phone has already been taken."],
+    "items.0.quantity": ["Requested quantity is not available."]
+  }
+}

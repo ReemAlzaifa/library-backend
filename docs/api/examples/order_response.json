@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "message": "Order created",
+  "data": {
+    "id": 101,
+    "status": "preparing",
+    "payment_status": "unpaid",
+    "payment_method": "cash",
+    "address": "Damascus - Mazzeh",
+    "latitude": 33.5138,
+    "longitude": 36.2765,
+    "total_price": 46.5,
+    "created_at": "2026-12-01T10:30:00Z",
+    "borrower": { "id": 3, "name": "Ahmad", "phone": "0991234567" },
+    "items": [
+      {
+        "id": 1,
+        "book": { "id": 12, "title": "Clean Code" },
+        "quantity": 1,
+        "unit_price": 15.5,
+        "return_date": "2026-12-25",
+        "days_remaining": 24
+      }
+    ]
+  }
+}
