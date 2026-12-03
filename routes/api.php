@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
 use Illuminate\Support\Facades\Route;
@@ -34,4 +35,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/orders/{order}/payment', [OrderController::class, 'updatePayment'])->middleware('role:owner');
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
+    Route::get('/favorites', [FavoriteController::class, 'index'])->middleware('role:borrower');
+    Route::post('/favorites/{book}', [FavoriteController::class, 'store'])->middleware('role:borrower');
+    Route::delete('/favorites/{book}', [FavoriteController::class, 'destroy'])->middleware('role:borrower');
 });
