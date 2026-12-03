@@ -68,7 +68,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
             if ($e instanceof HttpExceptionInterface) {
                 $status = $e->getStatusCode();
-                $messages = [405 => 'Method not allowed', 429 => 'Too many requests'];
+                $messages = [403 => 'Forbidden', 405 => 'Method not allowed', 429 => 'Too many requests'];
 
                 return $json($messages[$status] ?? 'Request failed', $status)
                     ->withHeaders($e->getHeaders());
