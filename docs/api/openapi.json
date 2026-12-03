@@ -1,407 +1,1624 @@
 {
-  "openapi": "3.0.3",
-  "info": {
-    "title": "Library Borrowing API",
-    "version": "1.0.0",
-    "description": "Backend contract for the book borrowing app (Flutter + Laravel).\n\nConventions:\n- Every response uses one envelope. Success: { success: true, message, data }. Error: { success: false, message, errors }.\n- JSON fields are snake_case. Optional fields are returned as null, never omitted.\n- Always send the header Accept: application/json.\n- Send Accept-Language: ar or en. Any other value falls back to en.\n- Protected endpoints need the header Authorization: Bearer <token>. Tokens expire after 7 days and then return 401.\n- Status codes: 200, 201, 401 (missing or invalid token), 403 (wrong role), 404, 422 (validation), 429 (rate limit), 500."
-  },
-  "servers": [
-    { "url": "http://127.0.0.1:8000/api/v1", "description": "Local development" }
-  ],
-  "tags": [
-    { "name": "Auth", "description": "Register, login, logout and current user" },
-    { "name": "Profile", "description": "Profile settings and device token" }
-  ],
-  "paths": {
-    "/auth/register": {
-      "post": {
-        "tags": ["Auth"],
-        "operationId": "register",
-        "summary": "Register a new borrower account",
-        "description": "The role is always borrower. The locale is stored from the Accept-Language header. The response already contains a token, so the app can sign the user in directly.",
-        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": { "$ref": "#/components/schemas/RegisterRequest" },
-              "example": {
-                "name": "Ahmad",
-                "phone": "0991234567",
-                "password": "secret1",
-                "password_confirmation": "secret1"
-              }
+    "openapi": "3.0.3",
+    "info": {
+        "title": "Library Borrowing API",
+        "version": "1.0.0",
+        "description": "Backend contract for the book borrowing app (Flutter + Laravel).\n\nConventions:\n- Every response uses one envelope. Success: { success: true, message, data }. Error: { success: false, message, errors }.\n- JSON fields are snake_case. Optional fields are returned as null, never omitted.\n- Always send the header Accept: application/json.\n- Send Accept-Language: ar or en. Any other value falls back to en.\n- Protected endpoints need the header Authorization: Bearer <token>. Tokens expire after 7 days and then return 401.\n- Status codes: 200, 201, 401 (missing or invalid token), 403 (wrong role), 404, 422 (validation), 429 (rate limit), 500."
+    },
+    "servers": [
+        {
+            "url": "http://127.0.0.1:8000/api/v1",
+            "description": "Local development"
+        }
+    ],
+    "tags": [
+        {
+            "name": "Auth",
+            "description": "Register, login, logout and current user"
+        },
+        {
+            "name": "Profile",
+            "description": "Profile settings and device token"
+        },
+        {
+            "name": "Categories",
+            "description": "Book categories"
+        },
+        {
+            "name": "Books",
+            "description": "Books catalog and stock management"
+        }
+    ],
+    "paths": {
+        "/auth/register": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "operationId": "register",
+                "summary": "Register a new borrower account",
+                "description": "The role is always borrower. The locale is stored from the Accept-Language header. The response already contains a token, so the app can sign the user in directly.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RegisterRequest"
+                            },
+                            "example": {
+                                "name": "Ahmad",
+                                "phone": "0991234567",
+                                "password": "secret1",
+                                "password_confirmation": "secret1"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Account created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AuthResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "Registered successfully",
+                                    "data": {
+                                        "token": "1|a8Fk3xxxxxxxxxxxxxxxx",
+                                        "user": {
+                                            "id": 3,
+                                            "name": "Ahmad",
+                                            "phone": "0991234567",
+                                            "role": "borrower",
+                                            "locale": "ar"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
             }
-          }
+        },
+        "/auth/login": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "operationId": "login",
+                "summary": "Login with phone and password",
+                "description": "Wrong phone or wrong password return the same 422 message on the phone field, so the API never reveals whether a phone is registered. Limited to 5 attempts per minute per phone and IP (then 429).",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LoginRequest"
+                            },
+                            "example": {
+                                "phone": "0991234567",
+                                "password": "123456"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Login successful",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AuthResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "Login successful",
+                                    "data": {
+                                        "token": "1|a8Fk3xxxxxxxxxxxxxxxx",
+                                        "user": {
+                                            "id": 3,
+                                            "name": "Ahmad",
+                                            "phone": "0991234567",
+                                            "role": "borrower",
+                                            "locale": "ar"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed or wrong credentials",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "message": "Validation failed",
+                                    "errors": {
+                                        "phone": [
+                                            "Phone number or password is incorrect."
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
+        },
+        "/auth/logout": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "operationId": "logout",
+                "summary": "Logout (revokes the current token only)",
+                "description": "Other tokens of the same user stay valid. After this call the same token returns 401.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Logged out",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NullResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "Logged out",
+                                    "data": null
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
+        },
+        "/auth/me": {
+            "get": {
+                "tags": [
+                    "Auth"
+                ],
+                "operationId": "me",
+                "summary": "Get the current user",
+                "description": "Use it on app start to restore the session and to read the role (owner or borrower) for routing.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Current user",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "OK",
+                                    "data": {
+                                        "id": 3,
+                                        "name": "Ahmad",
+                                        "phone": "0991234567",
+                                        "role": "borrower",
+                                        "locale": "ar"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
+        },
+        "/profile": {
+            "put": {
+                "tags": [
+                    "Profile"
+                ],
+                "operationId": "updateProfile",
+                "summary": "Update name and/or language",
+                "description": "Send only the fields you want to change. Call it when the user switches language in settings.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateProfileRequest"
+                            },
+                            "example": {
+                                "name": "Ahmad Updated",
+                                "locale": "en"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Profile updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "Profile updated",
+                                    "data": {
+                                        "id": 3,
+                                        "name": "Ahmad Updated",
+                                        "phone": "0991234567",
+                                        "role": "borrower",
+                                        "locale": "en"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "message": "Validation failed",
+                                    "errors": {
+                                        "locale": [
+                                            "The selected locale is invalid."
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
+        },
+        "/device-token": {
+            "post": {
+                "tags": [
+                    "Profile"
+                ],
+                "operationId": "saveDeviceToken",
+                "summary": "Save the device push token",
+                "description": "Stores the FCM token for the current user. Safe to call again whenever the token changes.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DeviceTokenRequest"
+                            },
+                            "example": {
+                                "fcm_token": "abc123"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Saved",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NullResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "Device token saved",
+                                    "data": null
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "message": "Validation failed",
+                                    "errors": {
+                                        "fcm_token": [
+                                            "The fcm token field is required."
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
+        },
+        "/categories": {
+            "get": {
+                "tags": [
+                    "Categories"
+                ],
+                "operationId": "listCategories",
+                "summary": "List categories",
+                "description": "Any authenticated user. Sorted by name. No pagination.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Categories",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CategoryListResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "OK",
+                                    "data": [
+                                        {
+                                            "id": 1,
+                                            "name": "Programming"
+                                        },
+                                        {
+                                            "id": 2,
+                                            "name": "Science"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Categories"
+                ],
+                "operationId": "createCategory",
+                "summary": "Create a category (owner only)",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateCategoryRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CategoryResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "Created",
+                                    "data": {
+                                        "id": 6,
+                                        "name": "Poetry"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden (the user is not an owner)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "message": "Forbidden",
+                                    "errors": null
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error (name required or already taken)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "message": "Validation failed",
+                                    "errors": {
+                                        "name": [
+                                            "The name has already been taken."
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
+        },
+        "/books": {
+            "get": {
+                "tags": [
+                    "Books"
+                ],
+                "operationId": "listBooks",
+                "summary": "List books",
+                "description": "Any authenticated user. Newest first. Books with quantity 0 ARE returned (disable the order button). per_page is capped at 50.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 50,
+                            "default": 15
+                        }
+                    },
+                    {
+                        "name": "category_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "LIKE on title and author. % and _ are treated as plain characters.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated books",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BookListResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "OK",
+                                    "data": {
+                                        "items": [
+                                            {
+                                                "id": 12,
+                                                "title": "Clean Code",
+                                                "author": "Robert C. Martin",
+                                                "description": "A handbook of agile software craftsmanship.",
+                                                "price": 15.5,
+                                                "quantity": 4,
+                                                "cover_image": null,
+                                                "is_favorite": false,
+                                                "category": {
+                                                    "id": 2,
+                                                    "name": "Programming"
+                                                }
+                                            }
+                                        ],
+                                        "meta": {
+                                            "current_page": 1,
+                                            "last_page": 3,
+                                            "per_page": 15,
+                                            "total": 40
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "422": {
+                        "description": "Invalid query parameter",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "message": "Validation failed",
+                                    "errors": {
+                                        "per_page": [
+                                            "The per page field must be at least 1."
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Books"
+                ],
+                "operationId": "createBook",
+                "summary": "Create a book (owner only)",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateBookRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BookResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "Created",
+                                    "data": {
+                                        "id": 16,
+                                        "title": "Test Book",
+                                        "author": "Robert C. Martin",
+                                        "description": null,
+                                        "price": 15.5,
+                                        "quantity": 4,
+                                        "cover_image": null,
+                                        "is_favorite": false,
+                                        "category": {
+                                            "id": 2,
+                                            "name": "Programming"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden (the user is not an owner)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "message": "Forbidden",
+                                    "errors": null
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "message": "Validation failed",
+                                    "errors": {
+                                        "category_id": [
+                                            "The selected category id is invalid."
+                                        ],
+                                        "title": [
+                                            "The title field is required."
+                                        ],
+                                        "price": [
+                                            "The price field must be at least 0."
+                                        ],
+                                        "quantity": [
+                                            "The quantity field must be at least 0."
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
+        },
+        "/books/{id}": {
+            "get": {
+                "tags": [
+                    "Books"
+                ],
+                "operationId": "getBook",
+                "summary": "Get a book",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Book id"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Book (quantity may be 0)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BookResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "OK",
+                                    "data": {
+                                        "id": 6,
+                                        "title": "The Selfish Gene",
+                                        "author": "Richard Dawkins",
+                                        "description": "A handbook of agile software craftsmanship.",
+                                        "price": 15.5,
+                                        "quantity": 0,
+                                        "cover_image": null,
+                                        "is_favorite": false,
+                                        "category": {
+                                            "id": 2,
+                                            "name": "Science"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "message": "Not found",
+                                    "errors": null
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Books"
+                ],
+                "operationId": "updateBook",
+                "summary": "Update a book (owner only, partial)",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Book id"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateBookRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BookResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "Updated",
+                                    "data": {
+                                        "id": 12,
+                                        "title": "Clean Code",
+                                        "author": "Robert C. Martin",
+                                        "description": "A handbook of agile software craftsmanship.",
+                                        "price": 20,
+                                        "quantity": 10,
+                                        "cover_image": null,
+                                        "is_favorite": false,
+                                        "category": {
+                                            "id": 2,
+                                            "name": "Programming"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden (the user is not an owner)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "message": "Forbidden",
+                                    "errors": null
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "message": "Not found",
+                                    "errors": null
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "message": "Validation failed",
+                                    "errors": {
+                                        "quantity": [
+                                            "The quantity field must be at least 0."
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Books"
+                ],
+                "operationId": "deleteBook",
+                "summary": "Delete a book (owner only)",
+                "description": "A book linked to orders cannot be deleted: 422 with the message in errors.book[0].",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Book id"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NullResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "Deleted",
+                                    "data": null
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden (the user is not an owner)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "message": "Forbidden",
+                                    "errors": null
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "message": "Not found",
+                                    "errors": null
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Book is linked to orders",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "message": "Validation failed",
+                                    "errors": {
+                                        "book": [
+                                            "This book is linked to existing orders and cannot be deleted."
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "Sanctum token returned by register or login"
+            }
+        },
+        "parameters": {
+            "AcceptLanguage": {
+                "name": "Accept-Language",
+                "in": "header",
+                "required": false,
+                "description": "Response language. Any value other than ar or en falls back to en.",
+                "schema": {
+                    "type": "string",
+                    "enum": [
+                        "ar",
+                        "en"
+                    ],
+                    "default": "en"
+                }
+            }
         },
         "responses": {
-          "201": {
-            "description": "Account created",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/AuthResponse" },
-                "example": {
-                  "success": true,
-                  "message": "Registered successfully",
-                  "data": {
-                    "token": "1|a8Fk3xxxxxxxxxxxxxxxx",
-                    "user": { "id": 3, "name": "Ahmad", "phone": "0991234567", "role": "borrower", "locale": "ar" }
-                  }
+            "Unauthenticated": {
+                "description": "Missing, invalid, expired or revoked token. The app must clear the token and go to the login screen.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ErrorResponse"
+                        },
+                        "example": {
+                            "success": false,
+                            "message": "Unauthenticated",
+                            "errors": null
+                        }
+                    }
                 }
-              }
+            },
+            "ValidationError": {
+                "description": "Validation failed. errors maps each field name to a list of messages.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ErrorResponse"
+                        },
+                        "example": {
+                            "success": false,
+                            "message": "Validation failed",
+                            "errors": {
+                                "phone": [
+                                    "The phone has already been taken."
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            "TooManyRequests": {
+                "description": "Rate limit reached. Wait for the number of seconds in the Retry-After header.",
+                "headers": {
+                    "Retry-After": {
+                        "description": "Seconds to wait",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                },
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ErrorResponse"
+                        },
+                        "example": {
+                            "success": false,
+                            "message": "Too many requests",
+                            "errors": null
+                        }
+                    }
+                }
+            },
+            "ServerError": {
+                "description": "Unexpected server error. No internal details are exposed.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ErrorResponse"
+                        },
+                        "example": {
+                            "success": false,
+                            "message": "Server error",
+                            "errors": null
+                        }
+                    }
+                }
             }
-          },
-          "422": { "$ref": "#/components/responses/ValidationError" },
-          "500": { "$ref": "#/components/responses/ServerError" }
-        }
-      }
-    },
-    "/auth/login": {
-      "post": {
-        "tags": ["Auth"],
-        "operationId": "login",
-        "summary": "Login with phone and password",
-        "description": "Wrong phone or wrong password return the same 422 message on the phone field, so the API never reveals whether a phone is registered. Limited to 5 attempts per minute per phone and IP (then 429).",
-        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": { "$ref": "#/components/schemas/LoginRequest" },
-              "example": { "phone": "0991234567", "password": "123456" }
-            }
-          }
         },
-        "responses": {
-          "200": {
-            "description": "Login successful",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/AuthResponse" },
-                "example": {
-                  "success": true,
-                  "message": "Login successful",
-                  "data": {
-                    "token": "1|a8Fk3xxxxxxxxxxxxxxxx",
-                    "user": { "id": 3, "name": "Ahmad", "phone": "0991234567", "role": "borrower", "locale": "ar" }
-                  }
+        "schemas": {
+            "User": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "name",
+                    "phone",
+                    "role",
+                    "locale"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Ahmad"
+                    },
+                    "phone": {
+                        "type": "string",
+                        "example": "0991234567"
+                    },
+                    "role": {
+                        "type": "string",
+                        "enum": [
+                            "owner",
+                            "borrower"
+                        ]
+                    },
+                    "locale": {
+                        "type": "string",
+                        "enum": [
+                            "ar",
+                            "en"
+                        ]
+                    }
                 }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed or wrong credentials",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorResponse" },
-                "example": {
-                  "success": false,
-                  "message": "Validation failed",
-                  "errors": { "phone": ["Phone number or password is incorrect."] }
+            },
+            "AuthData": {
+                "type": "object",
+                "required": [
+                    "token",
+                    "user"
+                ],
+                "properties": {
+                    "token": {
+                        "type": "string",
+                        "example": "1|a8Fk3xxxxxxxxxxxxxxxx"
+                    },
+                    "user": {
+                        "$ref": "#/components/schemas/User"
+                    }
                 }
-              }
+            },
+            "AuthResponse": {
+                "type": "object",
+                "required": [
+                    "success",
+                    "message",
+                    "data"
+                ],
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/AuthData"
+                    }
+                }
+            },
+            "UserResponse": {
+                "type": "object",
+                "required": [
+                    "success",
+                    "message",
+                    "data"
+                ],
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/User"
+                    }
+                }
+            },
+            "NullResponse": {
+                "type": "object",
+                "required": [
+                    "success",
+                    "message",
+                    "data"
+                ],
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "data": {
+                        "type": "object",
+                        "nullable": true,
+                        "example": null
+                    }
+                }
+            },
+            "ErrorResponse": {
+                "type": "object",
+                "required": [
+                    "success",
+                    "message",
+                    "errors"
+                ],
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "errors": {
+                        "type": "object",
+                        "nullable": true,
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "RegisterRequest": {
+                "type": "object",
+                "required": [
+                    "name",
+                    "phone",
+                    "password",
+                    "password_confirmation"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "phone": {
+                        "type": "string",
+                        "pattern": "^[0-9]{9,15}$",
+                        "description": "Digits only, 9 to 15 characters, unique"
+                    },
+                    "password": {
+                        "type": "string",
+                        "minLength": 6
+                    },
+                    "password_confirmation": {
+                        "type": "string",
+                        "description": "Must equal password"
+                    }
+                }
+            },
+            "LoginRequest": {
+                "type": "object",
+                "required": [
+                    "phone",
+                    "password"
+                ],
+                "properties": {
+                    "phone": {
+                        "type": "string"
+                    },
+                    "password": {
+                        "type": "string"
+                    }
+                }
+            },
+            "UpdateProfileRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "locale": {
+                        "type": "string",
+                        "enum": [
+                            "ar",
+                            "en"
+                        ]
+                    }
+                }
+            },
+            "DeviceTokenRequest": {
+                "type": "object",
+                "required": [
+                    "fcm_token"
+                ],
+                "properties": {
+                    "fcm_token": {
+                        "type": "string",
+                        "maxLength": 255
+                    }
+                }
+            },
+            "Category": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Programming"
+                    }
+                }
+            },
+            "Book": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "author": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "price": {
+                        "type": "number",
+                        "description": "A number, not a string. May arrive without decimals (e.g. 14)."
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "description": "Can be 0: show the book but disable ordering."
+                    },
+                    "cover_image": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "is_favorite": {
+                        "type": "boolean",
+                        "description": "For the current user."
+                    },
+                    "category": {
+                        "$ref": "#/components/schemas/Category"
+                    }
+                }
+            },
+            "BookListData": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Book"
+                        }
+                    },
+                    "meta": {
+                        "type": "object",
+                        "properties": {
+                            "current_page": {
+                                "type": "integer"
+                            },
+                            "last_page": {
+                                "type": "integer"
+                            },
+                            "per_page": {
+                                "type": "integer"
+                            },
+                            "total": {
+                                "type": "integer"
+                            }
+                        }
+                    }
+                }
+            },
+            "BookListResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "OK"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/BookListData"
+                    }
+                }
+            },
+            "BookResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/Book"
+                    }
+                }
+            },
+            "CategoryListResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "OK"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Category"
+                        }
+                    }
+                }
+            },
+            "CategoryResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/Category"
+                    }
+                }
+            },
+            "CreateCategoryRequest": {
+                "type": "object",
+                "required": [
+                    "name"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 100,
+                        "description": "Unique. Leading/trailing spaces are trimmed."
+                    }
+                }
+            },
+            "CreateBookRequest": {
+                "type": "object",
+                "required": [
+                    "category_id",
+                    "title",
+                    "author",
+                    "price",
+                    "quantity"
+                ],
+                "properties": {
+                    "category_id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "author": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "description": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "price": {
+                        "type": "number",
+                        "minimum": 0
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "minimum": 0
+                    }
+                }
+            },
+            "UpdateBookRequest": {
+                "type": "object",
+                "description": "Partial update: send only the fields to change. Any field that is sent must be valid.",
+                "properties": {
+                    "category_id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "author": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "description": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "price": {
+                        "type": "number",
+                        "minimum": 0
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "minimum": 0
+                    }
+                }
             }
-          },
-          "429": { "$ref": "#/components/responses/TooManyRequests" },
-          "500": { "$ref": "#/components/responses/ServerError" }
         }
-      }
-    },
-    "/auth/logout": {
-      "post": {
-        "tags": ["Auth"],
-        "operationId": "logout",
-        "summary": "Logout (revokes the current token only)",
-        "description": "Other tokens of the same user stay valid. After this call the same token returns 401.",
-        "security": [{ "bearerAuth": [] }],
-        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
-        "responses": {
-          "200": {
-            "description": "Logged out",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/NullResponse" },
-                "example": { "success": true, "message": "Logged out", "data": null }
-              }
-            }
-          },
-          "401": { "$ref": "#/components/responses/Unauthenticated" },
-          "500": { "$ref": "#/components/responses/ServerError" }
-        }
-      }
-    },
-    "/auth/me": {
-      "get": {
-        "tags": ["Auth"],
-        "operationId": "me",
-        "summary": "Get the current user",
-        "description": "Use it on app start to restore the session and to read the role (owner or borrower) for routing.",
-        "security": [{ "bearerAuth": [] }],
-        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
-        "responses": {
-          "200": {
-            "description": "Current user",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/UserResponse" },
-                "example": {
-                  "success": true,
-                  "message": "OK",
-                  "data": { "id": 3, "name": "Ahmad", "phone": "0991234567", "role": "borrower", "locale": "ar" }
-                }
-              }
-            }
-          },
-          "401": { "$ref": "#/components/responses/Unauthenticated" },
-          "500": { "$ref": "#/components/responses/ServerError" }
-        }
-      }
-    },
-    "/profile": {
-      "put": {
-        "tags": ["Profile"],
-        "operationId": "updateProfile",
-        "summary": "Update name and/or language",
-        "description": "Send only the fields you want to change. Call it when the user switches language in settings.",
-        "security": [{ "bearerAuth": [] }],
-        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": { "$ref": "#/components/schemas/UpdateProfileRequest" },
-              "example": { "name": "Ahmad Updated", "locale": "en" }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Profile updated",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/UserResponse" },
-                "example": {
-                  "success": true,
-                  "message": "Profile updated",
-                  "data": { "id": 3, "name": "Ahmad Updated", "phone": "0991234567", "role": "borrower", "locale": "en" }
-                }
-              }
-            }
-          },
-          "401": { "$ref": "#/components/responses/Unauthenticated" },
-          "422": {
-            "description": "Validation failed",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorResponse" },
-                "example": {
-                  "success": false,
-                  "message": "Validation failed",
-                  "errors": { "locale": ["The selected locale is invalid."] }
-                }
-              }
-            }
-          },
-          "500": { "$ref": "#/components/responses/ServerError" }
-        }
-      }
-    },
-    "/device-token": {
-      "post": {
-        "tags": ["Profile"],
-        "operationId": "saveDeviceToken",
-        "summary": "Save the device push token",
-        "description": "Stores the FCM token for the current user. Safe to call again whenever the token changes.",
-        "security": [{ "bearerAuth": [] }],
-        "parameters": [{ "$ref": "#/components/parameters/AcceptLanguage" }],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": { "$ref": "#/components/schemas/DeviceTokenRequest" },
-              "example": { "fcm_token": "abc123" }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Saved",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/NullResponse" },
-                "example": { "success": true, "message": "Device token saved", "data": null }
-              }
-            }
-          },
-          "401": { "$ref": "#/components/responses/Unauthenticated" },
-          "422": {
-            "description": "Validation failed",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorResponse" },
-                "example": {
-                  "success": false,
-                  "message": "Validation failed",
-                  "errors": { "fcm_token": ["The fcm token field is required."] }
-                }
-              }
-            }
-          },
-          "500": { "$ref": "#/components/responses/ServerError" }
-        }
-      }
     }
-  },
-  "components": {
-    "securitySchemes": {
-      "bearerAuth": { "type": "http", "scheme": "bearer", "description": "Sanctum token returned by register or login" }
-    },
-    "parameters": {
-      "AcceptLanguage": {
-        "name": "Accept-Language",
-        "in": "header",
-        "required": false,
-        "description": "Response language. Any value other than ar or en falls back to en.",
-        "schema": { "type": "string", "enum": ["ar", "en"], "default": "en" }
-      }
-    },
-    "responses": {
-      "Unauthenticated": {
-        "description": "Missing, invalid, expired or revoked token. The app must clear the token and go to the login screen.",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
-            "example": { "success": false, "message": "Unauthenticated", "errors": null }
-          }
-        }
-      },
-      "ValidationError": {
-        "description": "Validation failed. errors maps each field name to a list of messages.",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
-            "example": {
-              "success": false,
-              "message": "Validation failed",
-              "errors": { "phone": ["The phone has already been taken."] }
-            }
-          }
-        }
-      },
-      "TooManyRequests": {
-        "description": "Rate limit reached. Wait for the number of seconds in the Retry-After header.",
-        "headers": {
-          "Retry-After": { "description": "Seconds to wait", "schema": { "type": "integer" } }
-        },
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
-            "example": { "success": false, "message": "Too many requests", "errors": null }
-          }
-        }
-      },
-      "ServerError": {
-        "description": "Unexpected server error. No internal details are exposed.",
-        "content": {
-          "application/json": {
-            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
-            "example": { "success": false, "message": "Server error", "errors": null }
-          }
-        }
-      }
-    },
-    "schemas": {
-      "User": {
-        "type": "object",
-        "required": ["id", "name", "phone", "role", "locale"],
-        "properties": {
-          "id": { "type": "integer", "example": 3 },
-          "name": { "type": "string", "example": "Ahmad" },
-          "phone": { "type": "string", "example": "0991234567" },
-          "role": { "type": "string", "enum": ["owner", "borrower"] },
-          "locale": { "type": "string", "enum": ["ar", "en"] }
-        }
-      },
-      "AuthData": {
-        "type": "object",
-        "required": ["token", "user"],
-        "properties": {
-          "token": { "type": "string", "example": "1|a8Fk3xxxxxxxxxxxxxxxx" },
-          "user": { "$ref": "#/components/schemas/User" }
-        }
-      },
-      "AuthResponse": {
-        "type": "object",
-        "required": ["success", "message", "data"],
-        "properties": {
-          "success": { "type": "boolean", "example": true },
-          "message": { "type": "string" },
-          "data": { "$ref": "#/components/schemas/AuthData" }
-        }
-      },
-      "UserResponse": {
-        "type": "object",
-        "required": ["success", "message", "data"],
-        "properties": {
-          "success": { "type": "boolean", "example": true },
-          "message": { "type": "string" },
-          "data": { "$ref": "#/components/schemas/User" }
-        }
-      },
-      "NullResponse": {
-        "type": "object",
-        "required": ["success", "message", "data"],
-        "properties": {
-          "success": { "type": "boolean", "example": true },
-          "message": { "type": "string" },
-          "data": { "type": "object", "nullable": true, "example": null }
-        }
-      },
-      "ErrorResponse": {
-        "type": "object",
-        "required": ["success", "message", "errors"],
-        "properties": {
-          "success": { "type": "boolean", "example": false },
-          "message": { "type": "string" },
-          "errors": {
-            "type": "object",
-            "nullable": true,
-            "additionalProperties": { "type": "array", "items": { "type": "string" } }
-          }
-        }
-      },
-      "RegisterRequest": {
-        "type": "object",
-        "required": ["name", "phone", "password", "password_confirmation"],
-        "properties": {
-          "name": { "type": "string", "maxLength": 100 },
-          "phone": { "type": "string", "pattern": "^[0-9]{9,15}$", "description": "Digits only, 9 to 15 characters, unique" },
-          "password": { "type": "string", "minLength": 6 },
-          "password_confirmation": { "type": "string", "description": "Must equal password" }
-        }
-      },
-      "LoginRequest": {
-        "type": "object",
-        "required": ["phone", "password"],
-        "properties": {
-          "phone": { "type": "string" },
-          "password": { "type": "string" }
-        }
-      },
-      "UpdateProfileRequest": {
-        "type": "object",
-        "properties": {
-          "name": { "type": "string", "maxLength": 100 },
-          "locale": { "type": "string", "enum": ["ar", "en"] }
-        }
-      },
-      "DeviceTokenRequest": {
-        "type": "object",
-        "required": ["fcm_token"],
-        "properties": {
-          "fcm_token": { "type": "string", "maxLength": 255 }
-        }
-      }
-    }
-  }
 }
