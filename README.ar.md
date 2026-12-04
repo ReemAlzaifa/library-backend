@@ -119,7 +119,7 @@ php artisan serve
 php artisan test
 ~~~
 
-وقت كتابة هذا الملف: 33 اختباراً ناجحاً (164 assertion).
+وقت كتابة هذا الملف: 33 اختباراً ناجحاً (165 assertion).
 
 ## التوثيق
 

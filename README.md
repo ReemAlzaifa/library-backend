@@ -119,7 +119,7 @@ It is scheduled daily at 08:00 (in `app.timezone`, currently UTC). For local tes
 php artisan test
 ~~~
 
-When this file was written: 33 tests passing (164 assertions).
+When this file was written: 33 tests passing (165 assertions).
 
 ## API documentation
 
