@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\SetWebLocale;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -29,6 +30,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(prepend: [
             SetLocale::class,
         ]);
+        $middleware->web(append: [
+            SetWebLocale::class,
+        ]);
+        $middleware->redirectUsersTo(fn () => route('dashboard.report'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $json = fn (string $message, int $code, $errors = null) => response()->json([
