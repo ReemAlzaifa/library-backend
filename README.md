@@ -1,59 +1,144 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Library Borrowing API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+REST API (Laravel 12 + Sanctum) and a small web dashboard for the library owner, built for the book-borrowing app. The Flutter mobile app is in the `library-mobile` repository.
 
-## About Laravel
+Arabic version: README.ar.md
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Tech stack
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- PHP 8.2+, Laravel 12, Laravel Sanctum (token auth for the API, session auth for the dashboard)
+- MySQL / MariaDB (database name `library`)
+- Dashboard: Blade + Bootstrap 5.3.3 from the jsDelivr CDN (an internet connection is needed to load the styles; Node.js is not required)
+- Tests: PHPUnit on in-memory SQLite (MySQL is not needed to run them)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Tested on: PHP 8.2.12 (XAMPP), Composer 2.10.3, MariaDB 10.4.32, Windows PowerShell 5.1.
 
-## Learning Laravel
+## Quick start
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+~~~powershell
+git clone https://github.com/janaabouhousin-jna/library-backend.git
+cd library-backend
+composer install
+copy .env.example .env
+php artisan key:generate
+~~~
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+1. Start MySQL / MariaDB (in XAMPP, start the MySQL module) and create an empty database named `library`.
+2. Check the `DB_*` values in `.env`. Defaults: host `127.0.0.1`, port `3306`, user `root`, empty password.
+3. Create the tables and the demo data. This drops every table in the database:
 
-## Laravel Sponsors
+~~~powershell
+php artisan migrate:fresh --seed
+php artisan serve
+~~~
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+The API is now at `http://127.0.0.1:8000/api/v1` and the dashboard at `http://127.0.0.1:8000/login`.
 
-### Premium Partners
+Notes:
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+- Sessions, cache and queue use the `database` driver (see `.env.example`), so run the migrations before opening the dashboard.
+- The seeders refuse to run when `APP_ENV=production`.
+- `copy` is the Windows command; on macOS/Linux use `cp`.
 
-## Contributing
+## Demo accounts
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+| Role | Name | Phone | Password |
+|---|---|---|---|
+| owner | Library Owner | `0990000001` | `123456` |
+| borrower | Ahmad | `0991234567` | `123456` |
 
-## Code of Conduct
+These passwords are for local development only.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Demo data: 5 categories, 15 books ("The Selfish Gene" has quantity 0 to test out-of-stock), and one sample order for Ahmad (`preparing`, `unpaid`, cash): Clean Code x1 and 1984 x2, total 35.48.
 
-## Security Vulnerabilities
+## Using the API
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+- Base URL: `http://127.0.0.1:8000/api/v1`
+- Send `Accept: application/json`. Choose the language with `Accept-Language: ar` or `en`.
+- Auth: `POST /auth/login` returns a token; send it as `Authorization: Bearer <token>`. Tokens expire after `SANCTUM_EXPIRATION` minutes (default 10080, which is 7 days).
+- Responses: success `{ "success": true, "message": "...", "data": ... }`, error `{ "success": false, "message": "...", "errors": ... }`. Status codes used: 200, 201, 401, 403, 404, 422, 429, 500.
+- Rate limits: login 5 per minute per phone + IP, register 10 per minute per IP, order creation 10 per minute per user.
 
-## License
+## Endpoints
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/auth/register` | Public | Register a new borrower account |
+| POST | `/auth/login` | Public | Log in with phone and password (returns a token) |
+| POST | `/auth/logout` | Any logged-in user | Revoke the current token |
+| GET | `/auth/me` | Any logged-in user | Current user data |
+| PUT | `/profile` | Any logged-in user | Update name and language |
+| POST | `/device-token` | Any logged-in user | Save the device token for push notifications |
+| GET | `/categories` | Any logged-in user | List categories |
+| POST | `/categories` | Owner | Create a category |
+| GET | `/books` | Any logged-in user | List books (pagination, category filter, search) |
+| GET | `/books/{book}` | Any logged-in user | Book details |
+| POST | `/books` | Owner | Create a book |
+| PUT | `/books/{book}` | Owner | Update a book |
+| DELETE | `/books/{book}` | Owner | Delete a book |
+| GET | `/orders` | Any logged-in user | List orders (borrower: own orders, owner: all) |
+| POST | `/orders` | Borrower | Create an order |
+| GET | `/orders/{order}` | Owner / Borrower (own order) | Order details |
+| PATCH | `/orders/{order}/status` | Owner / Borrower (own order) | Move the status forward. Owner: preparing, sent, received. Borrower: sent to received only |
+| PATCH | `/orders/{order}/payment` | Owner | Set the payment status (paid / unpaid) |
+| GET | `/notifications` | Any logged-in user | List my notifications |
+| PATCH | `/notifications/{notification}/read` | Any logged-in user | Mark a notification as read |
+| GET | `/favorites` | Borrower | List favorite books |
+| POST | `/favorites/{book}` | Borrower | Add a book to favorites |
+| DELETE | `/favorites/{book}` | Borrower | Remove a book from favorites |
+| GET | `/reports/summary` | Owner | Orders and borrowed books summary for a date range |
+
+Full request and response details: `docs/api/openapi.json`.
+
+## Business rules
+
+- Roles: `owner` and `borrower`. Registration always creates a `borrower`.
+- Only a borrower can create an order. The server computes prices and totals and never trusts values from the app. The whole operation runs in one DB transaction. Asking for more than the available quantity returns 422.
+- Order status only moves forward: `preparing` to `sent` to `received`. A borrower can only move their own order to `received`, and only after it is `sent`.
+- Stock is deducted once, when the order moves to `sent`, inside a transaction with row locks. If the stock is not enough the request returns 422.
+- Payment status (`unpaid` / `paid`) is changed by the owner only. Payment method is `cash` or `card` (a choice only, no card data is stored).
+- Notifications: a new order notifies the owner, a status change notifies the borrower. The text follows the recipient's language.
+
+## Web dashboard (owner)
+
+- Open `/login` and sign in with an owner account. Borrower accounts are rejected.
+- After login you land on `/dashboard/report`: an orders report for a date range (`from` / `to`) with total orders, borrowed books, orders by status and a daily table. By default it shows the current month up to today (UTC); the maximum range is 366 days.
+- The language button (Arabic / English) switches the page direction (RTL / LTR). Arabic is the default.
+- The dashboard uses the same services as the API.
+- Known limitation: the two date-range errors (`to` before `from`, or a range over 366 days) are shown in English even on the Arabic page.
+
+## Return reminders
+
+`php artisan reminders:send-returns` sends the borrower a `return_reminder` notification for order items that are close to their return date or already overdue, once per item (tracked with `reminder_sent_at`). The text differs for before the due date, due today and overdue.
+
+It is scheduled daily at 08:00 (in `app.timezone`, currently UTC). For local testing run `php artisan schedule:work`; on a real server add a cron entry that runs `php artisan schedule:run` every minute.
+
+## Tests
+
+~~~powershell
+php artisan test
+~~~
+
+When this file was written: 33 tests passing (164 assertions).
+
+## API documentation
+
+`docs/api/openapi.json` is an OpenAPI 3.0.3 file ("Library Borrowing API", version 1.0.0, 24 operations). Import it into ApiDog, Postman or Swagger. Example payloads are in `docs/api/examples/`: `books_list_response.json`, `create_order_request.json`, `login_response.json`, `notification.json`, `order_response.json`, `report_summary.json`, `validation_error.json`.
+
+## Sharing the server with the team (ngrok)
+
+Install ngrok, create a free account and add your authtoken once. Then:
+
+~~~powershell
+ngrok config add-authtoken YOUR_AUTHTOKEN
+php artisan serve
+ngrok http 8000
+~~~
+
+In the mobile app, use the HTTPS forwarding URL that ngrok prints, followed by `/api/v1`, as the base URL. The URL may change when ngrok restarts.
+
+## Git workflow
+
+- No direct push to `main` or `develop`; every change goes through a Pull Request with a review from another member.
+- One branch per feature (`feature/...`), commit prefixes `feat:`, `fix:`, `docs:`, `test:`, `chore:`.
+- Never commit `.env` or `vendor/`.
