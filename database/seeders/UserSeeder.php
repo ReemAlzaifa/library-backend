@@ -9,11 +9,11 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->make('Library Owner', '0990000001', 'owner');
-        $this->make('Ahmad', '0991234567', 'borrower');
+        $this->make('Library Owner', '0990000001', 'owner', 'owner@readrelay.test');
+        $this->make('Ahmad', '0991234567', 'borrower', 'ahmad@readrelay.test');
     }
 
-    private function make(string $name, string $phone, string $role): void
+    private function make(string $name, string $phone, string $role, string $email): void
     {
         $user = new User([
             'name' => $name,
@@ -21,6 +21,6 @@ class UserSeeder extends Seeder
             'password' => '123456',
             'locale' => 'ar',
         ]);
-        $user->forceFill(['role' => $role])->save();
+        $user->forceFill(['role' => $role, 'email' => $email, 'email_verified_at' => now()])->save();
     }
 }

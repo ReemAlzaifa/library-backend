@@ -61,6 +61,7 @@ class RateLimitTest extends TestCase
         return [
             'name' => 'User ' . $i,
             'phone' => '09877' . str_pad((string) $i, 5, '0', STR_PAD_LEFT),
+            'email' => 'user' . $i . '@example.com',
             'password' => '123456',
             'password_confirmation' => '123456',
         ];
