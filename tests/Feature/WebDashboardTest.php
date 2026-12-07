@@ -129,6 +129,51 @@ class WebDashboardTest extends TestCase
         $this->get('/locale/fr')->assertNotFound();
     }
 
+    public function test_report_shows_top_books_in_range_ordered_by_quantity(): void
+    {
+        $owner = $this->makeUser('owner', '0990000001');
+        $borrower = $this->makeUser('borrower', '0991111111');
+        $category = Category::firstOrCreate(['name' => 'Test']);
+        $popular = Book::forceCreate([
+            'category_id' => $category->id, 'title' => 'Popular Book', 'author' => 'Author P',
+            'description' => 'D', 'price' => 10, 'quantity' => 50,
+        ]);
+        $other = Book::forceCreate([
+            'category_id' => $category->id, 'title' => 'Other Book', 'author' => 'Author O',
+            'description' => 'D', 'price' => 10, 'quantity' => 50,
+        ]);
+        $outside = Book::forceCreate([
+            'category_id' => $category->id, 'title' => 'Outside Book', 'author' => 'Author X',
+            'description' => 'D', 'price' => 10, 'quantity' => 50,
+        ]);
+
+        $rows = [
+            ['2026-12-01 09:00:00', [[$popular, 3], [$other, 1]]],
+            ['2026-12-02 09:00:00', [[$popular, 2]]],
+            ['2026-11-30 23:00:00', [[$outside, 9]]],
+        ];
+        foreach ($rows as [$createdAt, $items]) {
+            $order = Order::forceCreate([
+                'user_id' => $borrower->id, 'status' => 'preparing', 'payment_status' => 'unpaid',
+                'payment_method' => 'cash', 'address' => 'X', 'latitude' => 1, 'longitude' => 1,
+                'total_price' => 10, 'created_at' => $createdAt, 'updated_at' => $createdAt,
+            ]);
+            foreach ($items as [$book, $quantity]) {
+                OrderItem::forceCreate([
+                    'order_id' => $order->id, 'book_id' => $book->id, 'quantity' => $quantity,
+                    'unit_price' => 10, 'return_date' => '2027-01-01',
+                ]);
+            }
+        }
+
+        $this->actingAs($owner)
+            ->get('/dashboard/report?from=2026-12-01&to=2026-12-03')
+            ->assertOk()
+            ->assertSee('id="top-books"', false)
+            ->assertSeeInOrder(['Popular Book', 'Other Book'])
+            ->assertDontSee('Outside Book');
+    }
+
     public function test_invalid_date_shows_validation_error_on_report(): void
     {
         $owner = $this->makeUser('owner', '0990000001');

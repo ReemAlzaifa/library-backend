@@ -79,4 +79,34 @@
         </table>
     </div>
 </div>
+
+<div class="card mt-4">
+    <div class="card-header">{{ trans('web.top_books') }}</div>
+    <div class="table-responsive">
+        <table class="table table-striped mb-0" id="top-books">
+            <thead>
+                <tr>
+                    <th>{{ trans('web.book') }}</th>
+                    <th>{{ trans('web.author') }}</th>
+                    <th>{{ trans('web.quantity') }}</th>
+                    <th>{{ trans('web.orders_count') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+            @forelse ($topBooks['items'] as $row)
+                <tr>
+                    <td>{{ $row['title'] }}</td>
+                    <td>{{ $row['author'] }}</td>
+                    <td>{{ $row['total_quantity'] }}</td>
+                    <td>{{ $row['orders_count'] }}</td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="4" class="text-center text-body-secondary">{{ trans('web.no_data') }}</td>
+                </tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
 @endsection
