@@ -40,4 +40,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/favorites/{book}', [FavoriteController::class, 'store'])->middleware('role:borrower');
     Route::delete('/favorites/{book}', [FavoriteController::class, 'destroy'])->middleware('role:borrower');
     Route::get('/reports/summary', [ReportController::class, 'summary'])->middleware('role:owner');
+    Route::get('/reports/top-books', [ReportController::class, 'topBooks'])->middleware('role:owner');
 });
