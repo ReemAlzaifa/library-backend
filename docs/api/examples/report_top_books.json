@@ -1,0 +1,12 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "from": "2026-12-01",
+    "to": "2026-12-31",
+    "limit": 10,
+    "items": [
+      { "book_id": 7, "title": "The Selfish Gene", "author": "Richard Dawkins", "total_quantity": 12, "orders_count": 6 }
+    ]
+  }
+}

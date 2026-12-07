@@ -87,6 +87,7 @@ php artisan serve
 | POST | `/favorites/{book}` | المستعير | إضافة كتاب للمفضلة |
 | DELETE | `/favorites/{book}` | المستعير | إزالة كتاب من المفضلة |
 | GET | `/reports/summary` | صاحب المكتبة | ملخص الطلبات والكتب المستعارة لفترة زمنية |
+| GET | `/reports/top-books` | صاحب المكتبة | الكتب الأكثر استعارة لفترة زمنية (مرتبة حسب الكمية، `limit` من 1 إلى 50، الافتراضي 10) |
 
 التفاصيل الكاملة للطلب والرد: `docs/api/openapi.json`.
 
@@ -119,11 +120,11 @@ php artisan serve
 php artisan test
 ~~~
 
-وقت كتابة هذا الملف: 33 اختباراً ناجحاً (165 assertion).
+وقت كتابة هذا الملف: 39 اختباراً ناجحاً (196 assertion).
 
 ## التوثيق
 
-الملف `docs/api/openapi.json` بصيغة OpenAPI 3.0.3 (اسمه "Library Borrowing API" والإصدار 1.0.0 وفيه 24 عملية). يمكن استيراده في ApiDog أو Postman أو Swagger. وأمثلة الـ JSON موجودة في `docs/api/examples/`: `books_list_response.json` و`create_order_request.json` و`login_response.json` و`notification.json` و`order_response.json` و`report_summary.json` و`validation_error.json`.
+الملف `docs/api/openapi.json` بصيغة OpenAPI 3.0.3 (اسمه "Library Borrowing API" والإصدار 1.0.0 وفيه 25 عملية). يمكن استيراده في ApiDog أو Postman أو Swagger. وأمثلة الـ JSON موجودة في `docs/api/examples/`: `books_list_response.json` و`create_order_request.json` و`login_response.json` و`notification.json` و`order_response.json` و`report_summary.json` و`report_top_books.json` و`validation_error.json`.
 
 ## مشاركة السيرفر مع الفريق (ngrok)
 
