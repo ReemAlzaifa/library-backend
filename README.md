@@ -79,7 +79,7 @@ Demo data: 5 categories, 15 books ("The Selfish Gene" has quantity 0 to test out
 | GET | `/orders` | Any logged-in user | List orders (borrower: own orders, owner: all) |
 | POST | `/orders` | Borrower | Create an order |
 | GET | `/orders/{order}` | Owner / Borrower (own order) | Order details |
-| PATCH | `/orders/{order}/status` | Owner / Borrower (own order) | Move the status forward. Owner: preparing, sent, received. Borrower: sent to received only |
+| PATCH | `/orders/{order}/status` | Owner | Move the status forward: preparing, sent, received. A borrower only follows the status (403 on change) |
 | PATCH | `/orders/{order}/payment` | Owner | Set the payment status (paid / unpaid) |
 | GET | `/notifications` | Any logged-in user | List my notifications |
 | PATCH | `/notifications/{notification}/read` | Any logged-in user | Mark a notification as read |
@@ -95,7 +95,7 @@ Full request and response details: `docs/api/openapi.json`.
 
 - Roles: `owner` and `borrower`. Registration always creates a `borrower`.
 - Only a borrower can create an order. The server computes prices and totals and never trusts values from the app. The whole operation runs in one DB transaction. Asking for more than the available quantity returns 422.
-- Order status only moves forward: `preparing` to `sent` to `received`. A borrower can only move their own order to `received`, and only after it is `sent`.
+- Order status only moves forward: `preparing` to `sent` to `received`. Only the owner changes the status. A borrower only follows it and gets 403 if they try to change it.
 - Stock is deducted once, when the order moves to `sent`, inside a transaction with row locks. If the stock is not enough the request returns 422.
 - Payment status (`unpaid` / `paid`) is changed by the owner only. Payment method is `cash` or `card` (a choice only, no card data is stored).
 - Notifications: a new order notifies the owner, a status change notifies the borrower. The text follows the recipient's language.
@@ -120,7 +120,7 @@ It is scheduled daily at 08:00 (in `app.timezone`, currently UTC). For local tes
 php artisan test
 ~~~
 
-When this file was written: 39 tests passing (196 assertions).
+When this file was written: 41 tests passing (207 assertions).
 
 ## API documentation
 

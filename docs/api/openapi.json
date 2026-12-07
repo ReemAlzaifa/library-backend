@@ -1372,8 +1372,8 @@
                     "Orders"
                 ],
                 "operationId": "updateOrderStatus",
-                "summary": "Update order status",
-                "description": "Forward-only transitions: preparing to sent (owner), sent to received (owner or the order's borrower). A borrower may only set received. Moving to sent deducts stock once; if stock is insufficient the response is 422 with errors.status as an array and nothing is deducted.",
+                "summary": "Update order status (owner only)",
+                "description": "Forward-only transitions: preparing to sent, then sent to received. Owner only: a borrower can only follow the order status and gets 403 if they try to change it. Moving to sent deducts stock once; if stock is insufficient the response is 422 with errors.status as an array and nothing is deducted.",
                 "security": [
                     {
                         "bearerAuth": []
