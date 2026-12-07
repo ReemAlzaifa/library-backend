@@ -49,22 +49,26 @@ php artisan serve
 
 كلمات المرور هذه للتطوير المحلي فقط.
 
+حسابا التجربة مؤكَّدا الإيميل مسبقاً (`owner@readrelay.test` و`ahmad@readrelay.test`) ويدخلان برقم الهاتف. أما الحسابات الجديدة عبر `POST /auth/register` فيجب تأكيد إيميلها أولاً، ويظهر الكود في `storage/logs/laravel.log` عندما يكون `MAIL_MAILER=log`.
+
 البيانات التجريبية: 5 تصنيفات و15 كتاباً (كتاب "The Selfish Gene" كميته 0 لتجربة نفاد الكمية)، وطلب واحد للمستعير Ahmad (`preparing` و`unpaid` ودفع نقدي): Clean Code × 1 و1984 × 2، والمجموع 35.48.
 
 ## استخدام الـ API
 
 - الرابط الأساسي: `http://127.0.0.1:8000/api/v1`
 - أرسل `Accept: application/json`. واختر اللغة بالهيدر `Accept-Language: ar` أو `en`.
-- المصادقة: `POST /auth/login` يرجع token، أرسله بالهيدر `Authorization: Bearer <token>`. تنتهي صلاحية التوكن بعد `SANCTUM_EXPIRATION` دقيقة (الافتراضي 10080 أي 7 أيام).
+- المصادقة: `POST /auth/register` ينشئ حساباً غير مؤكَّد ويرسل كوداً من 6 أرقام إلى الإيميل (بدون token)، و`POST /auth/verify-email` يؤكّده ويرجع الـ token. و`POST /auth/login` يرجع token للحسابات المؤكَّدة (الحسابات القديمة بدون إيميل تبقى تدخل)، أرسله بالهيدر `Authorization: Bearer <token>`. تنتهي صلاحية التوكن بعد `SANCTUM_EXPIRATION` دقيقة (الافتراضي 10080 أي 7 أيام).
 - شكل الرد: نجاح `{ "success": true, "message": "...", "data": ... }` وخطأ `{ "success": false, "message": "...", "errors": ... }`. أكواد الحالة المستخدمة: 200 و201 و401 و403 و404 و422 و429 و500.
-- حدود الطلبات: تسجيل الدخول 5 بالدقيقة لكل (هاتف + IP)، والتسجيل 10 بالدقيقة لكل IP، وإنشاء الطلبات 10 بالدقيقة لكل مستخدم.
+- حدود الطلبات: تسجيل الدخول 5 بالدقيقة لكل (هاتف + IP)، والتسجيل 10 بالدقيقة لكل IP، وتأكيد الإيميل 10 بالدقيقة لكل (هاتف + IP)، وإعادة إرسال الكود 3 بالدقيقة لكل (هاتف + IP) مع فاصل 60 ثانية بين كل كود، وإنشاء الطلبات 10 بالدقيقة لكل مستخدم.
 
 ## الـ Endpoints
 
 | الطريقة | المسار | الصلاحية | الوظيفة |
 |---|---|---|---|
-| POST | `/auth/register` | عام | تسجيل حساب مستعير جديد |
-| POST | `/auth/login` | عام | تسجيل الدخول برقم الهاتف وكلمة المرور (يرجع token) |
+| POST | `/auth/register` | عام | تسجيل حساب مستعير جديد (يرسل كود تحقق إلى الإيميل، بدون token) |
+| POST | `/auth/verify-email` | عام | تأكيد الإيميل بالكود المكوّن من 6 أرقام (يرجع token) |
+| POST | `/auth/resend-code` | عام | إعادة إرسال كود التحقق |
+| POST | `/auth/login` | عام | تسجيل الدخول برقم الهاتف وكلمة المرور (يرجع token، ويجب أن يكون الإيميل مؤكَّداً) |
 | POST | `/auth/logout` | أي مستخدم مسجّل | حذف الـ token الحالي |
 | GET | `/auth/me` | أي مستخدم مسجّل | بيانات المستخدم الحالي |
 | PUT | `/profile` | أي مستخدم مسجّل | تعديل الاسم واللغة |
@@ -94,6 +98,7 @@ php artisan serve
 ## قواعد العمل
 
 - الأدوار: `owner` و`borrower`. التسجيل ينشئ دائماً حساب `borrower`.
+- التحقق بالإيميل: التسجيل يتطلب إيميلاً. يبقى الحساب غير مؤكَّد (بدون token) حتى يُؤكَّد الكود المكوّن من 6 أرقام المرسل إلى الإيميل (صلاحيته 10 دقائق، و5 محاولات، و60 ثانية بين كل كود). الحسابات القديمة بدون إيميل تبقى تدخل.
 - إنشاء الطلب للمستعير فقط. السيرفر يحسب الأسعار والمجموع ولا يعتمد على أي قيمة من التطبيق، والعملية كلها داخل DB transaction واحدة. طلب كمية أكبر من المتوفرة يرجع 422.
 - حالة الطلب تتقدم للأمام فقط: `preparing` ثم `sent` ثم `received`. صاحب المكتبة وحده يغيّر الحالة، والمستعير يتابعها فقط (محاولته تغييرها ترجع 403).
 - تُخصم الكميات مرة واحدة فقط عند الانتقال إلى `sent`، داخل transaction مع قفل الصفوف. وإذا لم تكفِ الكمية يرجع 422.
@@ -120,11 +125,11 @@ php artisan serve
 php artisan test
 ~~~
 
-وقت كتابة هذا الملف: 41 اختباراً ناجحاً (207 assertion).
+وقت كتابة هذا الملف: 53 اختباراً ناجحاً (297 assertion).
 
 ## التوثيق
 
-الملف `docs/api/openapi.json` بصيغة OpenAPI 3.0.3 (اسمه "Library Borrowing API" والإصدار 1.0.0 وفيه 25 عملية). يمكن استيراده في ApiDog أو Postman أو Swagger. وأمثلة الـ JSON موجودة في `docs/api/examples/`: `books_list_response.json` و`create_order_request.json` و`login_response.json` و`notification.json` و`order_response.json` و`report_summary.json` و`report_top_books.json` و`validation_error.json`.
+الملف `docs/api/openapi.json` بصيغة OpenAPI 3.0.3 (اسمه "Library Borrowing API" والإصدار 1.0.0 وفيه 27 عملية). يمكن استيراده في ApiDog أو Postman أو Swagger. وأمثلة الـ JSON موجودة في `docs/api/examples/`: `books_list_response.json` و`create_order_request.json` و`login_response.json` و`notification.json` و`order_response.json` و`register_response.json` و`report_summary.json` و`report_top_books.json` و`validation_error.json` و`verify_email_request.json`.
 
 ## مشاركة السيرفر مع الفريق (ngrok)
 

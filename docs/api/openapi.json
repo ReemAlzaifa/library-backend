@@ -53,7 +53,7 @@
                 ],
                 "operationId": "register",
                 "summary": "Register a new borrower account",
-                "description": "The role is always borrower. The locale is stored from the Accept-Language header. The response already contains a token, so the app can sign the user in directly. Limited to 10 requests per minute per IP (then 429).",
+                "description": "The role is always borrower. The locale is stored from the Accept-Language header. The account is created unverified and NO token is returned: a 6-digit code is sent to the email, and the app must call POST /auth/verify-email to confirm it and receive the token. Registering again with the phone or email of an unverified account replaces that pending account. Limited to 10 requests per minute per IP (then 429).",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/AcceptLanguage"
@@ -69,6 +69,7 @@
                             "example": {
                                 "name": "Ahmad",
                                 "phone": "0991234567",
+                                "email": "ahmad@readrelay.test",
                                 "password": "secret1",
                                 "password_confirmation": "secret1"
                             }
@@ -77,21 +78,21 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "Account created",
+                        "description": "Account created (unverified). A verification code was sent to the email; no token yet.",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/AuthResponse"
+                                    "$ref": "#/components/schemas/RegisterResponse"
                                 },
                                 "example": {
                                     "success": true,
-                                    "message": "Registered successfully",
+                                    "message": "Registered. A verification code was sent to your email.",
                                     "data": {
-                                        "token": "1|a8Fk3xxxxxxxxxxxxxxxx",
                                         "user": {
                                             "id": 3,
                                             "name": "Ahmad",
                                             "phone": "0991234567",
+                                            "email": "ahmad@readrelay.test",
                                             "role": "borrower",
                                             "locale": "ar"
                                         }
@@ -119,7 +120,7 @@
                 ],
                 "operationId": "login",
                 "summary": "Login with phone and password",
-                "description": "Wrong phone or wrong password return the same 422 message on the phone field, so the API never reveals whether a phone is registered. Limited to 5 attempts per minute per phone and IP (then 429).",
+                "description": "Wrong phone or wrong password return the same 422 message on the phone field, so the API never reveals whether a phone is registered. An account that has an email must verify it first: after the password is checked, an unverified account gets 422 with the message on the verification field. Older accounts without an email can still log in. Limited to 5 attempts per minute per phone and IP (then 429).",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/AcceptLanguage"
@@ -156,6 +157,7 @@
                                             "id": 3,
                                             "name": "Ahmad",
                                             "phone": "0991234567",
+                                            "email": "ahmad@readrelay.test",
                                             "role": "borrower",
                                             "locale": "ar"
                                         }
@@ -165,7 +167,105 @@
                         }
                     },
                     "422": {
-                        "description": "Validation failed or wrong credentials",
+                        "description": "Validation failed, wrong credentials, or email not verified",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "wrong_credentials": {
+                                        "summary": "Wrong phone or password",
+                                        "value": {
+                                            "success": false,
+                                            "message": "Validation failed",
+                                            "errors": {
+                                                "phone": [
+                                                    "Phone number or password is incorrect."
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "email_not_verified": {
+                                        "summary": "Email not verified yet: show the code screen",
+                                        "value": {
+                                            "success": false,
+                                            "message": "Validation failed",
+                                            "errors": {
+                                                "verification": [
+                                                    "Email is not verified. Enter the code sent to your email."
+                                                ]
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
+        },
+        "/auth/verify-email": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "operationId": "verifyEmail",
+                "summary": "Verify the email with the 6-digit code",
+                "description": "Confirms the account created by register and returns the token. The code has 6 digits, is valid for 10 minutes and allows 5 wrong attempts; after that request a new code with resend-code. Every failure (wrong code, expired code, unknown phone, too many attempts) returns the same 422 message on the code field. Limited to 10 requests per minute per phone and IP (then 429).",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/VerifyEmailRequest"
+                            },
+                            "example": {
+                                "phone": "0991234567",
+                                "code": "123456"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Email verified. The account is confirmed and a token is returned.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AuthResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "Email verified",
+                                    "data": {
+                                        "token": "1|a8Fk3xxxxxxxxxxxxxxxx",
+                                        "user": {
+                                            "id": 3,
+                                            "name": "Ahmad",
+                                            "phone": "0991234567",
+                                            "email": "ahmad@readrelay.test",
+                                            "role": "borrower",
+                                            "locale": "ar"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid input, or a wrong, expired or already used code (same message for all)",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -175,13 +275,67 @@
                                     "success": false,
                                     "message": "Validation failed",
                                     "errors": {
-                                        "phone": [
-                                            "Phone number or password is incorrect."
+                                        "code": [
+                                            "The code is invalid or expired."
                                         ]
                                     }
                                 }
                             }
                         }
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
+        },
+        "/auth/resend-code": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "operationId": "resendCode",
+                "summary": "Resend the verification code",
+                "description": "Always returns 200 with the same message, even for an unknown phone or an account that is already verified, so the API never reveals whether a phone is registered. A new code is sent only if the account is waiting for verification and at least 60 seconds passed since the last code; otherwise 429. Limited to 3 requests per minute per phone and IP (then 429).",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ResendCodeRequest"
+                            },
+                            "example": {
+                                "phone": "0991234567"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Request accepted (the same answer in every case)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NullResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "If the account is waiting for verification, a new code was sent",
+                                    "data": null
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
                     },
                     "429": {
                         "$ref": "#/components/responses/TooManyRequests"
@@ -268,6 +422,7 @@
                                         "id": 3,
                                         "name": "Ahmad",
                                         "phone": "0991234567",
+                                        "email": "ahmad@readrelay.test",
                                         "role": "borrower",
                                         "locale": "ar"
                                     }
@@ -331,6 +486,7 @@
                                         "id": 3,
                                         "name": "Ahmad Updated",
                                         "phone": "0991234567",
+                                        "email": "ahmad@readrelay.test",
                                         "role": "borrower",
                                         "locale": "en"
                                     }
@@ -2291,6 +2447,7 @@
                     "id",
                     "name",
                     "phone",
+                    "email",
                     "role",
                     "locale"
                 ],
@@ -2306,6 +2463,13 @@
                     "phone": {
                         "type": "string",
                         "example": "0991234567"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "nullable": true,
+                        "description": "Null for older accounts created before email verification",
+                        "example": "ahmad@readrelay.test"
                     },
                     "role": {
                         "type": "string",
@@ -2356,6 +2520,37 @@
                     },
                     "data": {
                         "$ref": "#/components/schemas/AuthData"
+                    }
+                }
+            },
+            "RegisterData": {
+                "type": "object",
+                "required": [
+                    "user"
+                ],
+                "properties": {
+                    "user": {
+                        "$ref": "#/components/schemas/User"
+                    }
+                }
+            },
+            "RegisterResponse": {
+                "type": "object",
+                "required": [
+                    "success",
+                    "message",
+                    "data"
+                ],
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/RegisterData"
                     }
                 }
             },
@@ -2433,6 +2628,7 @@
                 "required": [
                     "name",
                     "phone",
+                    "email",
                     "password",
                     "password_confirmation"
                 ],
@@ -2444,7 +2640,13 @@
                     "phone": {
                         "type": "string",
                         "pattern": "^[0-9]{9,15}$",
-                        "description": "Digits only, 9 to 15 characters, unique"
+                        "description": "Digits only, 9 to 15 characters. Must not belong to a verified account; an unverified pending account with the same phone is replaced"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 255,
+                        "description": "Stored in lowercase. Must not belong to a verified account; an unverified pending account with the same email is replaced"
                     },
                     "password": {
                         "type": "string",
@@ -2467,6 +2669,34 @@
                         "type": "string"
                     },
                     "password": {
+                        "type": "string"
+                    }
+                }
+            },
+            "VerifyEmailRequest": {
+                "type": "object",
+                "required": [
+                    "phone",
+                    "code"
+                ],
+                "properties": {
+                    "phone": {
+                        "type": "string"
+                    },
+                    "code": {
+                        "type": "string",
+                        "pattern": "^[0-9]{6}$",
+                        "description": "The 6-digit code sent to the email"
+                    }
+                }
+            },
+            "ResendCodeRequest": {
+                "type": "object",
+                "required": [
+                    "phone"
+                ],
+                "properties": {
+                    "phone": {
                         "type": "string"
                     }
                 }
