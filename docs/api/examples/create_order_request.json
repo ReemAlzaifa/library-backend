@@ -1,0 +1,10 @@
+{
+  "address": "Damascus - Mazzeh",
+  "latitude": 33.5138,
+  "longitude": 36.2765,
+  "payment_method": "cash",
+  "items": [
+    { "book_id": 12, "quantity": 1, "return_date": "2026-12-25" },
+    { "book_id": 7, "quantity": 2, "return_date": "2026-12-30" }
+  ]
+}
