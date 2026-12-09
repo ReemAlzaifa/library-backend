@@ -10,7 +10,7 @@ use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
-    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
     Route::middleware('auth:sanctum')->group(function () {
@@ -30,7 +30,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/books/{book}', [BookController::class, 'update'])->middleware('role:owner');
     Route::delete('/books/{book}', [BookController::class, 'destroy'])->middleware('role:owner');
     Route::get('/orders', [OrderController::class, 'index']);
-    Route::post('/orders', [OrderController::class, 'store'])->middleware('role:borrower');
+    Route::post('/orders', [OrderController::class, 'store'])->middleware(['role:borrower', 'throttle:orders']);
     Route::get('/orders/{order}', [OrderController::class, 'show']);
     Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus']);
     Route::patch('/orders/{order}/payment', [OrderController::class, 'updatePayment'])->middleware('role:owner');

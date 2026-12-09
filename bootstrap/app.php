@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\SetWebLocale;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -29,6 +30,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(prepend: [
             SetLocale::class,
         ]);
+        $middleware->web(append: [
+            SetWebLocale::class,
+        ]);
+        $middleware->redirectUsersTo(fn () => route('dashboard.report'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $json = fn (string $message, int $code, $errors = null) => response()->json([
@@ -68,7 +73,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
             if ($e instanceof HttpExceptionInterface) {
                 $status = $e->getStatusCode();
-                $messages = [405 => 'Method not allowed', 429 => 'Too many requests'];
+                $messages = [403 => 'Forbidden', 405 => 'Method not allowed', 429 => 'Too many requests'];
 
                 return $json($messages[$status] ?? 'Request failed', $status)
                     ->withHeaders($e->getHeaders());

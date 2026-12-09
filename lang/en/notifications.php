@@ -12,6 +12,9 @@ return [
     'return_reminder' => [
         'title' => 'Return reminder',
         'body' => ':book is due in :days days.',
+        'body_before' => '{1} :book is due in :days day.|[2,*] :book is due in :days days.',
+        'body_today' => ':book is due today.',
+        'body_overdue' => '{1} :book is :days day overdue.|[2,*] :book is :days days overdue.',
     ],
     'status' => [
         'preparing' => 'preparing',
