@@ -6,6 +6,7 @@
     "status": "preparing",
     "payment_status": "unpaid",
     "payment_method": "cash",
+    "has_payment_proof": false,
     "address": "Damascus - Mazzeh",
     "latitude": 33.5138,
     "longitude": 36.2765,

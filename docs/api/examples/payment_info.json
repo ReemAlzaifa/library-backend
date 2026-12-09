@@ -1,0 +1,10 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "provider": "Sham Cash",
+    "account_number": "0000000000",
+    "account_holder": "ReadRelay Library",
+    "instructions": "Transfer the total amount to the account above, then upload the transfer receipt as a PDF."
+  }
+}

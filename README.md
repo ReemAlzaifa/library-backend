@@ -59,7 +59,7 @@ Demo data: 5 categories, 15 books ("The Selfish Gene" has quantity 0 to test out
 - Send `Accept: application/json`. Choose the language with `Accept-Language: ar` or `en`.
 - Auth: `POST /auth/register` creates an unverified account and emails a 6-digit code (no token yet), and `POST /auth/verify-email` confirms it and returns the token. `POST /auth/login` returns a token for verified accounts (older accounts without an email can still log in); send it as `Authorization: Bearer <token>`. Tokens expire after `SANCTUM_EXPIRATION` minutes (default 10080, which is 7 days).
 - Responses: success `{ "success": true, "message": "...", "data": ... }`, error `{ "success": false, "message": "...", "errors": ... }`. Status codes used: 200, 201, 401, 403, 404, 422, 429, 500.
-- Rate limits: login 5 per minute per phone + IP, register 10 per minute per IP, verify-email 10 per minute per phone + IP, resend-code 3 per minute per phone + IP (plus a 60-second cooldown between codes), order creation 10 per minute per user.
+- Rate limits: login 5 per minute per phone + IP, register 10 per minute per IP, verify-email 10 per minute per phone + IP, resend-code 3 per minute per phone + IP (plus a 60-second cooldown between codes), order creation 10 per minute per user, payment proof upload 10 per minute per user.
 
 ## Endpoints
 
@@ -85,6 +85,9 @@ Demo data: 5 categories, 15 books ("The Selfish Gene" has quantity 0 to test out
 | GET | `/orders/{order}` | Owner / Borrower (own order) | Order details |
 | PATCH | `/orders/{order}/status` | Owner | Move the status forward: preparing, sent, received. A borrower only follows the status (403 on change) |
 | PATCH | `/orders/{order}/payment` | Owner | Set the payment status (paid / unpaid) |
+| GET | `/payment-info` | Any logged-in user | Library account details for transfer payments (`instructions` follows `Accept-Language`) |
+| POST | `/orders/{order}/payment-proof` | Borrower (own order) | Upload a payment proof PDF (`multipart/form-data`, field `proof`, PDF only, max 5 MB). Only for unpaid `transfer` orders; uploading again replaces the file |
+| GET | `/orders/{order}/payment-proof` | Owner / Borrower (own order) | Download the proof PDF (the response is the file itself, not JSON, so send the Bearer token; 404 if there is no proof) |
 | GET | `/notifications` | Any logged-in user | List my notifications |
 | PATCH | `/notifications/{notification}/read` | Any logged-in user | Mark a notification as read |
 | GET | `/favorites` | Borrower | List favorite books |
@@ -102,7 +105,8 @@ Full request and response details: `docs/api/openapi.json`.
 - Only a borrower can create an order. The server computes prices and totals and never trusts values from the app. The whole operation runs in one DB transaction. Asking for more than the available quantity returns 422.
 - Order status only moves forward: `preparing` to `sent` to `received`. Only the owner changes the status. A borrower only follows it and gets 403 if they try to change it.
 - Stock is deducted once, when the order moves to `sent`, inside a transaction with row locks. If the stock is not enough the request returns 422.
-- Payment status (`unpaid` / `paid`) is changed by the owner only. Payment method is `cash` or `card` (a choice only, no card data is stored).
+- Payment status (`unpaid` / `paid`) is changed by the owner only. Payment method is `cash`, `card` or `transfer` (a choice only, no card data is stored).
+- Transfer payments: with `transfer` the borrower sends the money to the library account shown by `GET /payment-info`, then uploads the receipt as a PDF (optional, PDF only, max 5 MB, stored privately and served only to the owner and the order's borrower). The server does not verify the receipt: the owner decides when the order becomes `paid`.
 - Notifications: a new order notifies the owner, a status change notifies the borrower. The text follows the recipient's language.
 
 ## Web dashboard (owner)
@@ -125,11 +129,11 @@ It is scheduled daily at 08:00 (in `app.timezone`, currently UTC). For local tes
 php artisan test
 ~~~
 
-When this file was written: 53 tests passing (297 assertions).
+When this file was written: 73 tests passing (371 assertions).
 
 ## API documentation
 
-`docs/api/openapi.json` is an OpenAPI 3.0.3 file ("Library Borrowing API", version 1.0.0, 27 operations). Import it into ApiDog, Postman or Swagger. Example payloads are in `docs/api/examples/`: `books_list_response.json`, `create_order_request.json`, `login_response.json`, `notification.json`, `order_response.json`, `register_response.json`, `report_summary.json`, `report_top_books.json`, `validation_error.json`, `verify_email_request.json`.
+`docs/api/openapi.json` is an OpenAPI 3.0.3 file ("Library Borrowing API", version 1.0.0, 30 operations). Import it into ApiDog, Postman or Swagger. Example payloads are in `docs/api/examples/`: `books_list_response.json`, `create_order_request.json`, `create_order_transfer_request.json`, `login_response.json`, `notification.json`, `order_response.json`, `payment_info.json`, `register_response.json`, `report_summary.json`, `report_top_books.json`, `validation_error.json`, `verify_email_request.json`.
 
 ## Sharing the server with the team (ngrok)
 

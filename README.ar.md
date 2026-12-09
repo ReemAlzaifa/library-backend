@@ -59,7 +59,7 @@ php artisan serve
 - أرسل `Accept: application/json`. واختر اللغة بالهيدر `Accept-Language: ar` أو `en`.
 - المصادقة: `POST /auth/register` ينشئ حساباً غير مؤكَّد ويرسل كوداً من 6 أرقام إلى الإيميل (بدون token)، و`POST /auth/verify-email` يؤكّده ويرجع الـ token. و`POST /auth/login` يرجع token للحسابات المؤكَّدة (الحسابات القديمة بدون إيميل تبقى تدخل)، أرسله بالهيدر `Authorization: Bearer <token>`. تنتهي صلاحية التوكن بعد `SANCTUM_EXPIRATION` دقيقة (الافتراضي 10080 أي 7 أيام).
 - شكل الرد: نجاح `{ "success": true, "message": "...", "data": ... }` وخطأ `{ "success": false, "message": "...", "errors": ... }`. أكواد الحالة المستخدمة: 200 و201 و401 و403 و404 و422 و429 و500.
-- حدود الطلبات: تسجيل الدخول 5 بالدقيقة لكل (هاتف + IP)، والتسجيل 10 بالدقيقة لكل IP، وتأكيد الإيميل 10 بالدقيقة لكل (هاتف + IP)، وإعادة إرسال الكود 3 بالدقيقة لكل (هاتف + IP) مع فاصل 60 ثانية بين كل كود، وإنشاء الطلبات 10 بالدقيقة لكل مستخدم.
+- حدود الطلبات: تسجيل الدخول 5 بالدقيقة لكل (هاتف + IP)، والتسجيل 10 بالدقيقة لكل IP، وتأكيد الإيميل 10 بالدقيقة لكل (هاتف + IP)، وإعادة إرسال الكود 3 بالدقيقة لكل (هاتف + IP) مع فاصل 60 ثانية بين كل كود، وإنشاء الطلبات 10 بالدقيقة لكل مستخدم، ورفع إثبات الدفع 10 بالدقيقة لكل مستخدم.
 
 ## الـ Endpoints
 
@@ -85,6 +85,9 @@ php artisan serve
 | GET | `/orders/{order}` | صاحب المكتبة / المستعير (طلبه فقط) | تفاصيل طلب |
 | PATCH | `/orders/{order}/status` | صاحب المكتبة | تغيير الحالة للأمام فقط: preparing ثم sent ثم received. المستعير يتابع الحالة فقط (محاولة التغيير ترجع 403) |
 | PATCH | `/orders/{order}/payment` | صاحب المكتبة | تغيير حالة الدفع (paid / unpaid) |
+| GET | `/payment-info` | أي مستخدم مسجّل | معلومات حساب المكتبة للدفع بالتحويل |
+| POST | `/orders/{order}/payment-proof` | المستعير | رفع إثبات التحويل (ملف PDF بالحقل `proof`) لطلب `transfer` غير مدفوع |
+| GET | `/orders/{order}/payment-proof` | صاحب المكتبة / المستعير (طلبه فقط) | تنزيل ملف الإثبات (يرجع PDF وليس JSON) |
 | GET | `/notifications` | أي مستخدم مسجّل | قائمة إشعاراتي |
 | PATCH | `/notifications/{notification}/read` | أي مستخدم مسجّل | تعليم إشعار كمقروء |
 | GET | `/favorites` | المستعير | قائمة الكتب المفضلة |
@@ -102,7 +105,8 @@ php artisan serve
 - إنشاء الطلب للمستعير فقط. السيرفر يحسب الأسعار والمجموع ولا يعتمد على أي قيمة من التطبيق، والعملية كلها داخل DB transaction واحدة. طلب كمية أكبر من المتوفرة يرجع 422.
 - حالة الطلب تتقدم للأمام فقط: `preparing` ثم `sent` ثم `received`. صاحب المكتبة وحده يغيّر الحالة، والمستعير يتابعها فقط (محاولته تغييرها ترجع 403).
 - تُخصم الكميات مرة واحدة فقط عند الانتقال إلى `sent`، داخل transaction مع قفل الصفوف. وإذا لم تكفِ الكمية يرجع 422.
-- حالة الدفع (`unpaid` / `paid`) يغيّرها صاحب المكتبة فقط. وطريقة الدفع `cash` أو `card` (اختيار فقط، ولا تُخزَّن بيانات بطاقة).
+- حالة الدفع (`unpaid` / `paid`) يغيّرها صاحب المكتبة فقط. وطريقة الدفع `cash` أو `card` أو `transfer` (اختيار فقط، ولا تُخزَّن بيانات بطاقة).
+- الدفع بالتحويل (`transfer`): `GET /payment-info` يرجع معلومات حساب المكتبة. بعد إنشاء الطلب يرفع المستعير إثبات التحويل كملف PDF فقط (حتى 5MB) بالحقل `proof` عبر `POST /orders/{order}/payment-proof`. الرفع اختياري ويمكن استبداله ما دام الطلب `unpaid`، وصاحب المكتبة يراجع الإثبات ويقرر `paid` يدوياً (لا يوجد تحقق آلي). وتنزيل الإثبات يرجع ملف PDF مباشرة (بدون غلاف JSON) ويحتاج الهيدر `Authorization: Bearer`.
 - الإشعارات: الطلب الجديد يُشعر صاحب المكتبة، وتغيير حالة الطلب يُشعر المستعير. والنص حسب لغة المستلم.
 
 ## لوحة الويب (صاحب المكتبة)
@@ -125,11 +129,11 @@ php artisan serve
 php artisan test
 ~~~
 
-وقت كتابة هذا الملف: 53 اختباراً ناجحاً (297 assertion).
+وقت كتابة هذا الملف: 73 اختباراً ناجحاً (371 assertion).
 
 ## التوثيق
 
-الملف `docs/api/openapi.json` بصيغة OpenAPI 3.0.3 (اسمه "Library Borrowing API" والإصدار 1.0.0 وفيه 27 عملية). يمكن استيراده في ApiDog أو Postman أو Swagger. وأمثلة الـ JSON موجودة في `docs/api/examples/`: `books_list_response.json` و`create_order_request.json` و`login_response.json` و`notification.json` و`order_response.json` و`register_response.json` و`report_summary.json` و`report_top_books.json` و`validation_error.json` و`verify_email_request.json`.
+الملف `docs/api/openapi.json` بصيغة OpenAPI 3.0.3 (اسمه "Library Borrowing API" والإصدار 1.0.0 وفيه 30 عملية). يمكن استيراده في ApiDog أو Postman أو Swagger. وأمثلة الـ JSON موجودة في `docs/api/examples/`: `books_list_response.json` و`create_order_request.json` و`create_order_transfer_request.json` و`login_response.json` و`notification.json` و`order_response.json` و`payment_info.json` و`register_response.json` و`report_summary.json` و`report_top_books.json` و`validation_error.json` و`verify_email_request.json`.
 
 ## مشاركة السيرفر مع الفريق (ngrok)
 
