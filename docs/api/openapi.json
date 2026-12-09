@@ -35,6 +35,14 @@
         {
             "name": "Notifications",
             "description": "In-app notifications and read state"
+        },
+        {
+            "name": "Favorites",
+            "description": "Borrower favorite books"
+        },
+        {
+            "name": "Reports",
+            "description": "Owner reports"
         }
     ],
     "paths": {
@@ -1727,6 +1735,325 @@
                     }
                 }
             }
+        },
+        "/favorites": {
+            "get": {
+                "tags": [
+                    "Favorites"
+                ],
+                "operationId": "listFavorites",
+                "summary": "List the borrower favorite books (borrower only)",
+                "description": "Same item shape as GET /books with is_favorite always true. Newest book id first. Supports page and per_page only (enhancement beyond the plan).",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 50,
+                            "default": 15
+                        },
+                        "description": "Capped at 50 (enhancement beyond the plan)"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated favorite books of the current user",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BookListResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "OK",
+                                    "data": {
+                                        "items": [
+                                            {
+                                                "id": 1,
+                                                "title": "Clean Code",
+                                                "author": "Robert C. Martin",
+                                                "description": "Clean Code by Robert C. Martin.",
+                                                "price": 15.5,
+                                                "quantity": 3,
+                                                "cover_image": null,
+                                                "is_favorite": true,
+                                                "category": {
+                                                    "id": 1,
+                                                    "name": "Programming"
+                                                }
+                                            }
+                                        ],
+                                        "meta": {
+                                            "current_page": 1,
+                                            "last_page": 1,
+                                            "per_page": 15,
+                                            "total": 1
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
+        },
+        "/favorites/{id}": {
+            "post": {
+                "tags": [
+                    "Favorites"
+                ],
+                "operationId": "addFavorite",
+                "summary": "Add a book to favorites (borrower only)",
+                "description": "Idempotent: adding an existing favorite returns 200 without error. Returns the book with is_favorite true (enhancement beyond the plan: the plan did not define the response shape).",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Book id"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The book with updated is_favorite",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BookResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "Added to favorites",
+                                    "data": {
+                                        "id": 1,
+                                        "title": "Clean Code",
+                                        "author": "Robert C. Martin",
+                                        "description": "Clean Code by Robert C. Martin.",
+                                        "price": 15.5,
+                                        "quantity": 3,
+                                        "cover_image": null,
+                                        "is_favorite": true,
+                                        "category": {
+                                            "id": 1,
+                                            "name": "Programming"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Favorites"
+                ],
+                "operationId": "removeFavorite",
+                "summary": "Remove a book from favorites (borrower only)",
+                "description": "Idempotent: removing a book that is not a favorite returns 200. Returns the book with is_favorite false (enhancement beyond the plan).",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Book id"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The book with updated is_favorite",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BookResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "Removed from favorites",
+                                    "data": {
+                                        "id": 1,
+                                        "title": "Clean Code",
+                                        "author": "Robert C. Martin",
+                                        "description": "Clean Code by Robert C. Martin.",
+                                        "price": 15.5,
+                                        "quantity": 3,
+                                        "cover_image": null,
+                                        "is_favorite": false,
+                                        "category": {
+                                            "id": 1,
+                                            "name": "Programming"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
+        },
+        "/reports/summary": {
+            "get": {
+                "tags": [
+                    "Reports"
+                ],
+                "operationId": "reportSummary",
+                "summary": "Orders summary for a date range (owner only)",
+                "description": "Dates are UTC and based on order created_at. total_borrowed_books is the sum of item quantities. daily has one row per day in the range, and orders_by_status always has the three keys. Defaults: to = today, from = first day of the current month. Max range 366 days. Errors are 422 on errors.from or errors.to (enhancements beyond the plan).",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        },
+                        "description": "YYYY-MM-DD"
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        },
+                        "description": "YYYY-MM-DD, on or after from"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Summary of the range",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReportSummaryResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "OK",
+                                    "data": {
+                                        "from": "2026-12-01",
+                                        "to": "2026-12-31",
+                                        "total_orders": 25,
+                                        "total_borrowed_books": 40,
+                                        "orders_by_status": {
+                                            "preparing": 5,
+                                            "sent": 10,
+                                            "received": 10
+                                        },
+                                        "daily": [
+                                            {
+                                                "date": "2026-12-01",
+                                                "orders": 3,
+                                                "books": 5
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -2627,6 +2954,73 @@
                     },
                     "data": {
                         "$ref": "#/components/schemas/NotificationListData"
+                    }
+                }
+            },
+            "ReportSummary": {
+                "type": "object",
+                "properties": {
+                    "from": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "to": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "total_orders": {
+                        "type": "integer"
+                    },
+                    "total_borrowed_books": {
+                        "type": "integer",
+                        "description": "Sum of order item quantities"
+                    },
+                    "orders_by_status": {
+                        "type": "object",
+                        "properties": {
+                            "preparing": {
+                                "type": "integer"
+                            },
+                            "sent": {
+                                "type": "integer"
+                            },
+                            "received": {
+                                "type": "integer"
+                            }
+                        }
+                    },
+                    "daily": {
+                        "type": "array",
+                        "description": "One row per day in the range, zeros included",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "date": {
+                                    "type": "string",
+                                    "format": "date"
+                                },
+                                "orders": {
+                                    "type": "integer"
+                                },
+                                "books": {
+                                    "type": "integer"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "ReportSummaryResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean"
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/ReportSummary"
                     }
                 }
             }
