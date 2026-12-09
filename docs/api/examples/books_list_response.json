@@ -1,0 +1,20 @@
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "items": [
+      {
+        "id": 12,
+        "title": "Clean Code",
+        "author": "Robert C. Martin",
+        "description": "A handbook of agile software craftsmanship.",
+        "price": 15.5,
+        "quantity": 4,
+        "cover_image": null,
+        "is_favorite": false,
+        "category": { "id": 2, "name": "Programming" }
+      }
+    ],
+    "meta": { "current_page": 1, "last_page": 3, "per_page": 15, "total": 40 }
+  }
+}
