@@ -1,0 +1,14 @@
+{
+  "success": true,
+  "message": "Registered. A verification code was sent to your email.",
+  "data": {
+    "user": {
+      "id": 3,
+      "name": "Ahmad",
+      "phone": "0991234567",
+      "email": "ahmad@readrelay.test",
+      "role": "borrower",
+      "locale": "ar"
+    }
+  }
+}

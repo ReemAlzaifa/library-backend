@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Auth\DeviceTokenRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Http\Requests\Auth\ResendCodeRequest;
 use App\Http\Requests\Auth\UpdateProfileRequest;
+use App\Http\Requests\Auth\VerifyEmailRequest;
 use App\Http\Resources\UserResource;
 use App\Services\AuthService;
 use Illuminate\Http\JsonResponse;
@@ -19,12 +21,28 @@ class AuthController extends Controller
 
     public function register(RegisterRequest $request): JsonResponse
     {
-        $result = $this->auth->register($request->validated());
+        $user = $this->auth->register($request->validated());
+
+        return $this->success([
+            'user' => new UserResource($user),
+        ], 'Registered. A verification code was sent to your email.', 201);
+    }
+
+    public function verifyEmail(VerifyEmailRequest $request): JsonResponse
+    {
+        $result = $this->auth->verifyEmail($request->validated()['phone'], $request->validated()['code']);
 
         return $this->success([
             'token' => $result['token'],
             'user' => new UserResource($result['user']),
-        ], 'Registered successfully', 201);
+        ], 'Email verified');
+    }
+
+    public function resendCode(ResendCodeRequest $request): JsonResponse
+    {
+        $this->auth->resendCode($request->validated()['phone']);
+
+        return $this->success(null, 'If the account is waiting for verification, a new code was sent');
     }
 
     public function login(LoginRequest $request): JsonResponse

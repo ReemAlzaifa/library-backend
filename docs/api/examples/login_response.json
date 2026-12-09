@@ -7,6 +7,7 @@
       "id": 3,
       "name": "Ahmad",
       "phone": "0991234567",
+      "email": "ahmad@readrelay.test",
       "role": "borrower",
       "locale": "ar"
     }

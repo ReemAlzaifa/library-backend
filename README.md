@@ -49,22 +49,26 @@ Notes:
 
 These passwords are for local development only.
 
+Both demo accounts are already email-verified (`owner@readrelay.test`, `ahmad@readrelay.test`) and log in with the phone number. New accounts created with `POST /auth/register` must verify their email first; with `MAIL_MAILER=log` the code is written to `storage/logs/laravel.log`.
+
 Demo data: 5 categories, 15 books ("The Selfish Gene" has quantity 0 to test out-of-stock), and one sample order for Ahmad (`preparing`, `unpaid`, cash): Clean Code x1 and 1984 x2, total 35.48.
 
 ## Using the API
 
 - Base URL: `http://127.0.0.1:8000/api/v1`
 - Send `Accept: application/json`. Choose the language with `Accept-Language: ar` or `en`.
-- Auth: `POST /auth/login` returns a token; send it as `Authorization: Bearer <token>`. Tokens expire after `SANCTUM_EXPIRATION` minutes (default 10080, which is 7 days).
+- Auth: `POST /auth/register` creates an unverified account and emails a 6-digit code (no token yet), and `POST /auth/verify-email` confirms it and returns the token. `POST /auth/login` returns a token for verified accounts (older accounts without an email can still log in); send it as `Authorization: Bearer <token>`. Tokens expire after `SANCTUM_EXPIRATION` minutes (default 10080, which is 7 days).
 - Responses: success `{ "success": true, "message": "...", "data": ... }`, error `{ "success": false, "message": "...", "errors": ... }`. Status codes used: 200, 201, 401, 403, 404, 422, 429, 500.
-- Rate limits: login 5 per minute per phone + IP, register 10 per minute per IP, order creation 10 per minute per user.
+- Rate limits: login 5 per minute per phone + IP, register 10 per minute per IP, verify-email 10 per minute per phone + IP, resend-code 3 per minute per phone + IP (plus a 60-second cooldown between codes), order creation 10 per minute per user.
 
 ## Endpoints
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| POST | `/auth/register` | Public | Register a new borrower account |
-| POST | `/auth/login` | Public | Log in with phone and password (returns a token) |
+| POST | `/auth/register` | Public | Register a new borrower account (emails a verification code, no token yet) |
+| POST | `/auth/verify-email` | Public | Confirm the email with the 6-digit code (returns a token) |
+| POST | `/auth/resend-code` | Public | Resend the verification code |
+| POST | `/auth/login` | Public | Log in with phone and password (returns a token; the email must be verified) |
 | POST | `/auth/logout` | Any logged-in user | Revoke the current token |
 | GET | `/auth/me` | Any logged-in user | Current user data |
 | PUT | `/profile` | Any logged-in user | Update name and language |
@@ -94,6 +98,7 @@ Full request and response details: `docs/api/openapi.json`.
 ## Business rules
 
 - Roles: `owner` and `borrower`. Registration always creates a `borrower`.
+- Email verification: registration needs an email. The account stays unverified (no token) until the 6-digit code sent to that email is confirmed (valid 10 minutes, 5 attempts, 60 seconds between codes). Older accounts without an email can still log in.
 - Only a borrower can create an order. The server computes prices and totals and never trusts values from the app. The whole operation runs in one DB transaction. Asking for more than the available quantity returns 422.
 - Order status only moves forward: `preparing` to `sent` to `received`. Only the owner changes the status. A borrower only follows it and gets 403 if they try to change it.
 - Stock is deducted once, when the order moves to `sent`, inside a transaction with row locks. If the stock is not enough the request returns 422.
@@ -120,11 +125,11 @@ It is scheduled daily at 08:00 (in `app.timezone`, currently UTC). For local tes
 php artisan test
 ~~~
 
-When this file was written: 41 tests passing (207 assertions).
+When this file was written: 53 tests passing (297 assertions).
 
 ## API documentation
 
-`docs/api/openapi.json` is an OpenAPI 3.0.3 file ("Library Borrowing API", version 1.0.0, 25 operations). Import it into ApiDog, Postman or Swagger. Example payloads are in `docs/api/examples/`: `books_list_response.json`, `create_order_request.json`, `login_response.json`, `notification.json`, `order_response.json`, `report_summary.json`, `report_top_books.json`, `validation_error.json`.
+`docs/api/openapi.json` is an OpenAPI 3.0.3 file ("Library Borrowing API", version 1.0.0, 27 operations). Import it into ApiDog, Postman or Swagger. Example payloads are in `docs/api/examples/`: `books_list_response.json`, `create_order_request.json`, `login_response.json`, `notification.json`, `order_response.json`, `register_response.json`, `report_summary.json`, `report_top_books.json`, `validation_error.json`, `verify_email_request.json`.
 
 ## Sharing the server with the team (ngrok)
 
