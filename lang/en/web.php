@@ -19,6 +19,12 @@ return [
     'date' => 'Date',
     'orders' => 'Orders',
     'books' => 'Books',
+    'top_books' => 'Most borrowed books',
+    'book' => 'Book',
+    'author' => 'Author',
+    'quantity' => 'Quantity',
+    'orders_count' => 'Orders',
+    'no_data' => 'No data for this period.',
     'status' => [
         'preparing' => 'Preparing',
         'sent' => 'Sent',

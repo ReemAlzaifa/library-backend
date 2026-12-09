@@ -87,6 +87,7 @@ Demo data: 5 categories, 15 books ("The Selfish Gene" has quantity 0 to test out
 | POST | `/favorites/{book}` | Borrower | Add a book to favorites |
 | DELETE | `/favorites/{book}` | Borrower | Remove a book from favorites |
 | GET | `/reports/summary` | Owner | Orders and borrowed books summary for a date range |
+| GET | `/reports/top-books` | Owner | Most borrowed books for a date range (ranked by quantity, `limit` 1-50, default 10) |
 
 Full request and response details: `docs/api/openapi.json`.
 
@@ -119,11 +120,11 @@ It is scheduled daily at 08:00 (in `app.timezone`, currently UTC). For local tes
 php artisan test
 ~~~
 
-When this file was written: 33 tests passing (164 assertions).
+When this file was written: 39 tests passing (196 assertions).
 
 ## API documentation
 
-`docs/api/openapi.json` is an OpenAPI 3.0.3 file ("Library Borrowing API", version 1.0.0, 24 operations). Import it into ApiDog, Postman or Swagger. Example payloads are in `docs/api/examples/`: `books_list_response.json`, `create_order_request.json`, `login_response.json`, `notification.json`, `order_response.json`, `report_summary.json`, `validation_error.json`.
+`docs/api/openapi.json` is an OpenAPI 3.0.3 file ("Library Borrowing API", version 1.0.0, 25 operations). Import it into ApiDog, Postman or Swagger. Example payloads are in `docs/api/examples/`: `books_list_response.json`, `create_order_request.json`, `login_response.json`, `notification.json`, `order_response.json`, `report_summary.json`, `report_top_books.json`, `validation_error.json`.
 
 ## Sharing the server with the team (ngrok)
 

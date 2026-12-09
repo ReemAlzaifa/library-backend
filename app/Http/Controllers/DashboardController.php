@@ -18,6 +18,7 @@ class DashboardController extends Controller
 
         return view('dashboard.report', [
             'summary' => $this->reports->summary($data['from'] ?? null, $data['to'] ?? null),
+            'topBooks' => $this->reports->topBooks($data['from'] ?? null, $data['to'] ?? null, ReportService::DEFAULT_LIMIT),
         ]);
     }
 }

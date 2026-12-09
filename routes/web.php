@@ -5,9 +5,7 @@ use App\Http\Controllers\WebAuthController;
 use App\Http\Controllers\WebLocaleController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::redirect('/', '/login');
 
 Route::get('/locale/{locale}', [WebLocaleController::class, 'switch'])->name('locale.switch');
 
