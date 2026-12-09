@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Order extends Model
 {
@@ -12,6 +13,8 @@ class Order extends Model
         'user_id', 'status', 'payment_status', 'payment_method',
         'address', 'latitude', 'longitude', 'total_price',
     ];
+
+    protected $with = ['paymentProof'];
 
     protected function casts(): array
     {
@@ -30,5 +33,10 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function paymentProof(): HasOne
+    {
+        return $this->hasOne(PaymentProof::class);
     }
 }

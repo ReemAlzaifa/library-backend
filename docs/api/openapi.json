@@ -1394,6 +1394,7 @@
                                         "status": "preparing",
                                         "payment_status": "unpaid",
                                         "payment_method": "cash",
+                                        "has_payment_proof": false,
                                         "address": "Damascus - Mazzeh",
                                         "latitude": 33.5138,
                                         "longitude": 36.2765,
@@ -1482,6 +1483,7 @@
                                         "status": "preparing",
                                         "payment_status": "unpaid",
                                         "payment_method": "cash",
+                                        "has_payment_proof": false,
                                         "address": "Damascus - Mazzeh",
                                         "latitude": 33.5138,
                                         "longitude": 36.2765,
@@ -1578,6 +1580,7 @@
                                         "status": "sent",
                                         "payment_status": "unpaid",
                                         "payment_method": "cash",
+                                        "has_payment_proof": false,
                                         "address": "Damascus - Mazzeh",
                                         "latitude": 33.5138,
                                         "longitude": 36.2765,
@@ -1679,6 +1682,7 @@
                                         "status": "preparing",
                                         "payment_status": "paid",
                                         "payment_method": "cash",
+                                        "has_payment_proof": false,
                                         "address": "Damascus - Mazzeh",
                                         "latitude": 33.5138,
                                         "longitude": 36.2765,
@@ -1718,6 +1722,206 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationError"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
+        },
+        "/payment-info": {
+            "get": {
+                "tags": [
+                    "Orders"
+                ],
+                "operationId": "getPaymentInfo",
+                "summary": "Get the library payment account (for transfer orders)",
+                "description": "Account the borrower transfers to when payment_method is transfer. Available to any logged-in user. instructions follows Accept-Language.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payment account details",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaymentInfoResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "OK",
+                                    "data": {
+                                        "provider": "Sham Cash",
+                                        "account_number": "0000000000",
+                                        "account_holder": "ReadRelay Library",
+                                        "instructions": "Transfer the total amount to the account above, then upload the transfer receipt as a PDF."
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
+        },
+        "/orders/{id}/payment-proof": {
+            "post": {
+                "tags": [
+                    "Orders"
+                ],
+                "operationId": "uploadPaymentProof",
+                "summary": "Upload a payment proof PDF (borrower only)",
+                "description": "Send multipart/form-data with the PDF in the field proof (PDF only, max 5 MB). Allowed only for the borrower who owns the order, and only while payment_method is transfer and payment_status is unpaid; otherwise 422 on the proof field. Uploading again replaces the previous file. Limited to 10 requests per minute (429). The owner decides when the order becomes paid.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Order id"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UploadPaymentProofRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Proof uploaded",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrderResponse"
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "Payment proof uploaded",
+                                    "data": {
+                                        "id": 101,
+                                        "status": "preparing",
+                                        "payment_status": "unpaid",
+                                        "payment_method": "transfer",
+                                        "has_payment_proof": true,
+                                        "address": "Damascus - Mazzeh",
+                                        "latitude": 33.5138,
+                                        "longitude": 36.2765,
+                                        "total_price": 46.5,
+                                        "created_at": "2026-12-01T10:30:00Z",
+                                        "borrower": {
+                                            "id": 3,
+                                            "name": "Ahmad",
+                                            "phone": "0991234567"
+                                        },
+                                        "items": [
+                                            {
+                                                "id": 1,
+                                                "book": {
+                                                    "id": 12,
+                                                    "title": "Clean Code"
+                                                },
+                                                "quantity": 1,
+                                                "unit_price": 15.5,
+                                                "return_date": "2026-12-25",
+                                                "days_remaining": 24
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "Orders"
+                ],
+                "operationId": "downloadPaymentProof",
+                "summary": "Download the payment proof PDF",
+                "description": "Allowed for the owner and for the borrower who owns the order. The response is the PDF file itself, not the JSON envelope, so the app must download it with the Authorization: Bearer header (a plain link will not work). Returns 404 when the order has no proof.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Order id"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The PDF file",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
                     },
                     "500": {
                         "$ref": "#/components/responses/ServerError"
@@ -3009,8 +3213,14 @@
                         "type": "string",
                         "enum": [
                             "cash",
-                            "card"
-                        ]
+                            "card",
+                            "transfer"
+                        ],
+                        "description": "transfer = transfer to the library account (see GET /payment-info). After creating the order, upload a PDF proof with POST /orders/{id}/payment-proof (optional). The owner decides when the order becomes paid."
+                    },
+                    "has_payment_proof": {
+                        "type": "boolean",
+                        "description": "True when a payment proof PDF was uploaded for this order"
                     },
                     "address": {
                         "type": "string"
@@ -3138,8 +3348,10 @@
                         "type": "string",
                         "enum": [
                             "cash",
-                            "card"
-                        ]
+                            "card",
+                            "transfer"
+                        ],
+                        "description": "transfer = transfer to the library account (see GET /payment-info). After creating the order, upload a PDF proof with POST /orders/{id}/payment-proof (optional). The owner decides when the order becomes paid."
                     },
                     "items": {
                         "type": "array",
@@ -3198,6 +3410,51 @@
                             "unpaid",
                             "paid"
                         ]
+                    }
+                }
+            },
+            "PaymentInfo": {
+                "type": "object",
+                "properties": {
+                    "provider": {
+                        "type": "string"
+                    },
+                    "account_number": {
+                        "type": "string"
+                    },
+                    "account_holder": {
+                        "type": "string"
+                    },
+                    "instructions": {
+                        "type": "string",
+                        "description": "Localized by Accept-Language (ar or en)"
+                    }
+                }
+            },
+            "PaymentInfoResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean"
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/PaymentInfo"
+                    }
+                }
+            },
+            "UploadPaymentProofRequest": {
+                "type": "object",
+                "required": [
+                    "proof"
+                ],
+                "properties": {
+                    "proof": {
+                        "type": "string",
+                        "format": "binary",
+                        "description": "PDF file only, max 5 MB"
                     }
                 }
             },
