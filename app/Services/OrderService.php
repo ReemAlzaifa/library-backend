@@ -65,7 +65,7 @@ class OrderService
             }
 
             foreach (User::where('role', 'owner')->get() as $owner) {
-                $this->notify($owner, 'new_order', 'New order', "New order #{$order->id} from {$user->name}.", $order->id);
+                $this->notify($owner, 'new_order', ['id' => $order->id, 'name' => $user->name], $order->id);
             }
 
             return $order->load(['borrower', 'items.book']);
@@ -122,8 +122,7 @@ class OrderService
             $this->notify(
                 $locked->borrower,
                 'order_status',
-                'Order status updated',
-                "Your order #{$locked->id} is now {$to}.",
+                ['id' => $locked->id, 'status' => __("notifications.status.{$to}", [], $locked->borrower->locale ?: 'en')],
                 $locked->id
             );
 
@@ -172,13 +171,15 @@ class OrderService
         }
     }
 
-    private function notify(User $user, string $type, string $title, string $body, int $orderId): void
+    private function notify(User $user, string $type, array $params, int $orderId): void
     {
+        $locale = in_array($user->locale, ['ar', 'en'], true) ? $user->locale : 'en';
+
         Notification::create([
             'user_id' => $user->id,
             'type' => $type,
-            'title' => $title,
-            'body' => $body,
+            'title' => __("notifications.{$type}.title", $params, $locale),
+            'body' => __("notifications.{$type}.body", $params, $locale),
             'data' => ['order_id' => $orderId],
             'is_read' => false,
         ]);
