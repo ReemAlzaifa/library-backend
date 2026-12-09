@@ -11,6 +11,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -58,5 +59,21 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->is('api/*')) {
                 return $json('Not found', 404);
             }
+        });
+
+        $exceptions->render(function (Throwable $e, Request $request) use ($json) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            if ($e instanceof HttpExceptionInterface) {
+                $status = $e->getStatusCode();
+                $messages = [405 => 'Method not allowed', 429 => 'Too many requests'];
+
+                return $json($messages[$status] ?? 'Request failed', $status)
+                    ->withHeaders($e->getHeaders());
+            }
+
+            return $json('Server error', 500);
         });
     })->create();
