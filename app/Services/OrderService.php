@@ -99,10 +99,6 @@ class OrderService
     {
         $this->ensureCanView($user, $order);
 
-        if ($user->role === 'borrower' && $to !== 'received') {
-            abort(403, 'Forbidden');
-        }
-
         return DB::transaction(function () use ($user, $order, $to) {
             // قفل الطلب وإعادة قراءة حالته الحقيقية داخل الـ transaction
             $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();

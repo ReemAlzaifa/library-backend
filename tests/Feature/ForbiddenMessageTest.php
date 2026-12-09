@@ -45,7 +45,7 @@ class ForbiddenMessageTest extends TestCase
             ->assertJsonPath('success', false)
             ->assertJsonPath('message', 'Forbidden');
 
-        // 403 from abort(403) inside OrderService (borrower may only set received)
+        // 403 from the role middleware on the status route (only the owner changes order status)
         $orderId = $this->postJson('/api/v1/orders', [
             'address' => 'Damascus',
             'latitude' => 33.5,

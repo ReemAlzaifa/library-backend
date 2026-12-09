@@ -109,14 +109,57 @@ class OrderTest extends TestCase
             ->assertStatus(201)
             ->json('data.id');
 
-        // نخليه sent عشان received يكون انتقال صالح لو كان صاحب الطلب
+        // owner moves it to sent first, so the 403 below comes from the role, not from the order status
         Sanctum::actingAs($owner);
         $this->patchJson("/api/v1/orders/{$orderId}/status", ['status' => 'sent'])->assertOk();
 
         Sanctum::actingAs($borrowerB);
         $response = $this->patchJson("/api/v1/orders/{$orderId}/status", ['status' => 'received']);
 
-        $response->assertStatus(404);
+        $response->assertStatus(403);
         $this->assertDatabaseHas('orders', ['id' => $orderId, 'status' => 'sent']);
+    }
+
+    public function test_borrower_cannot_change_status_of_own_order(): void
+    {
+        $owner = $this->makeUser('owner', '0990000001');
+        $borrower = $this->makeUser('borrower', '0991234567');
+        $book = $this->makeBook(5);
+
+        Sanctum::actingAs($borrower);
+        $orderId = $this->postJson('/api/v1/orders', $this->payload($book, 1))
+            ->assertStatus(201)
+            ->json('data.id');
+
+        Sanctum::actingAs($owner);
+        $this->patchJson("/api/v1/orders/{$orderId}/status", ['status' => 'sent'])->assertOk();
+
+        Sanctum::actingAs($borrower);
+        $this->patchJson("/api/v1/orders/{$orderId}/status", ['status' => 'received'])
+            ->assertStatus(403)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', 'Forbidden');
+
+        $this->assertDatabaseHas('orders', ['id' => $orderId, 'status' => 'sent']);
+    }
+
+    public function test_owner_can_move_order_from_sent_to_received(): void
+    {
+        $owner = $this->makeUser('owner', '0990000001');
+        $borrower = $this->makeUser('borrower', '0991234567');
+        $book = $this->makeBook(5);
+
+        Sanctum::actingAs($borrower);
+        $orderId = $this->postJson('/api/v1/orders', $this->payload($book, 1))
+            ->assertStatus(201)
+            ->json('data.id');
+
+        Sanctum::actingAs($owner);
+        $this->patchJson("/api/v1/orders/{$orderId}/status", ['status' => 'sent'])->assertOk();
+        $this->patchJson("/api/v1/orders/{$orderId}/status", ['status' => 'received'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'received');
+
+        $this->assertDatabaseHas('orders', ['id' => $orderId, 'status' => 'received']);
     }
 }
