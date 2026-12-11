@@ -37,6 +37,7 @@ return [
     'category' => 'Category',
     'category_name' => 'Category name',
     'search' => 'Search',
+    'book_has_orders' => 'This book is linked to existing orders and cannot be deleted.',
     'validation' => [
         'integer' => 'The :attribute field must be a whole number.',
         'numeric' => 'The :attribute field must be a number.',
