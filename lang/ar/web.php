@@ -38,7 +38,12 @@ return [
     'category_name' => 'اسم التصنيف',
     'search' => 'البحث',
     'book_has_orders' => 'لا يمكن حذف هذا الكتاب لأنه مرتبط بطلبات.',
+    'status_label' => 'حالة الطلب',
+    'payment_status' => 'حالة الدفع',
+    'order_stock_short' => 'الكمية المتوفرة لا تكفي لإرسال الطلب.',
+    'order_transition_invalid' => 'لا يمكن الانتقال إلى هذه الحالة.',
     'validation' => [
+        'in' => 'قيمة :attribute المختارة غير صالحة.',
         'integer' => 'حقل :attribute يجب أن يكون عدداً صحيحاً.',
         'numeric' => 'حقل :attribute يجب أن يكون رقماً.',
         'min' => 'حقل :attribute يجب ألا يقل عن :min.',

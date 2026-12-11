@@ -16,6 +16,7 @@ trait TranslatesWebValidation
             'min' => __('web.validation.min'),
             'exists' => __('web.validation.exists'),
             'unique' => __('web.validation.unique'),
+            'in' => __('web.validation.in'),
             // الحقول الرقمية ما بتنقاس بعدد الأحرف
             'price.max' => __('web.validation.max_numeric'),
             'quantity.max' => __('web.validation.max_numeric'),
@@ -37,6 +38,8 @@ trait TranslatesWebValidation
             'category_id' => __('web.category'),
             'name' => __('web.category_name'),
             'search' => __('web.search'),
+            'status' => __('web.status_label'),
+            'payment_status' => __('web.payment_status'),
         ];
     }
 }

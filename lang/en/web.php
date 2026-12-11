@@ -38,7 +38,12 @@ return [
     'category_name' => 'Category name',
     'search' => 'Search',
     'book_has_orders' => 'This book is linked to existing orders and cannot be deleted.',
+    'status_label' => 'order status',
+    'payment_status' => 'payment status',
+    'order_stock_short' => 'Not enough stock to send this order.',
+    'order_transition_invalid' => 'This status change is not allowed.',
     'validation' => [
+        'in' => 'The selected :attribute is invalid.',
         'integer' => 'The :attribute field must be a whole number.',
         'numeric' => 'The :attribute field must be a number.',
         'min' => 'The :attribute field must be at least :min.',
