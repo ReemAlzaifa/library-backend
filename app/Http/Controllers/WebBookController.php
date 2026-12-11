@@ -2,21 +2,36 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Web\StoreBookRequest;
+use App\Services\BookService;
+use App\Services\CategoryService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+
 class WebBookController extends Controller
 {
+    public function __construct(
+        private readonly BookService $books,
+        private readonly CategoryService $categories,
+    ) {
+    }
+
     public function index(): never
     {
         abort(501);
     }
 
-    public function create(): never
+    public function create(): View
     {
-        abort(501);
+        return view('dashboard.books.create', ['categories' => $this->categories->list()]);
     }
 
-    public function store(): never
+    public function store(StoreBookRequest $request): RedirectResponse
     {
-        abort(501);
+        $this->books->create($request->validated(), $request->user()->id);
+
+        return redirect()->route('dashboard.books.index')
+            ->with('success', trans('dashboard.book_created'));
     }
 
     public function edit(): never
