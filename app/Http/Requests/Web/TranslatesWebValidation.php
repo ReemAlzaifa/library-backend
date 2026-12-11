@@ -11,6 +11,14 @@ trait TranslatesWebValidation
             'string' => __('web.validation.string'),
             'max' => __('web.validation.max'),
             'date_format' => __('web.validation.date_format'),
+            'integer' => __('web.validation.integer'),
+            'numeric' => __('web.validation.numeric'),
+            'min' => __('web.validation.min'),
+            'exists' => __('web.validation.exists'),
+            'unique' => __('web.validation.unique'),
+            // الحقول الرقمية ما بتنقاس بعدد الأحرف
+            'price.max' => __('web.validation.max_numeric'),
+            'quantity.max' => __('web.validation.max_numeric'),
         ];
     }
 
@@ -21,6 +29,13 @@ trait TranslatesWebValidation
             'password' => __('web.password'),
             'from' => __('web.from'),
             'to' => __('web.to'),
+            'title' => __('web.title'),
+            'author' => __('web.author'),
+            'description' => __('web.description'),
+            'price' => __('web.price'),
+            'quantity' => __('web.quantity'),
+            'category_id' => __('web.category'),
+            'name' => __('web.category_name'),
         ];
     }
 }
