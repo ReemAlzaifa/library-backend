@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Web\IndexBookRequest;
 use App\Http\Requests\Web\StoreBookRequest;
 use App\Services\BookService;
 use App\Services\CategoryService;
@@ -16,9 +17,14 @@ class WebBookController extends Controller
     ) {
     }
 
-    public function index(): never
+    public function index(IndexBookRequest $request): View
     {
-        abort(501);
+        $books = $this->books->list($request->validated(), $request->user()->id);
+
+        return view('dashboard.books.index', [
+            'books' => $books->withQueryString(),
+            'categories' => $this->categories->list(),
+        ]);
     }
 
     public function create(): View

@@ -36,6 +36,7 @@ return [
     'price' => 'Price',
     'category' => 'Category',
     'category_name' => 'Category name',
+    'search' => 'Search',
     'validation' => [
         'integer' => 'The :attribute field must be a whole number.',
         'numeric' => 'The :attribute field must be a number.',

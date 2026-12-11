@@ -36,6 +36,7 @@ return [
     'price' => 'السعر',
     'category' => 'التصنيف',
     'category_name' => 'اسم التصنيف',
+    'search' => 'البحث',
     'validation' => [
         'integer' => 'حقل :attribute يجب أن يكون عدداً صحيحاً.',
         'numeric' => 'حقل :attribute يجب أن يكون رقماً.',

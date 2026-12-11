@@ -36,6 +36,7 @@ trait TranslatesWebValidation
             'quantity' => __('web.quantity'),
             'category_id' => __('web.category'),
             'name' => __('web.category_name'),
+            'search' => __('web.search'),
         ];
     }
 }
