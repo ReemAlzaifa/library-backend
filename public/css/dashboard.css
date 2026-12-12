@@ -1,0 +1,54 @@
+/* Dashboard colors only (Stitch palette) */
+:root,
+[data-bs-theme="light"] {
+  --bs-primary: #9e3c26;
+  --bs-primary-rgb: 158, 60, 38;
+  --bs-success: #41634f;
+  --bs-success-rgb: 65, 99, 79;
+  --bs-danger: #ba1a1a;
+  --bs-danger-rgb: 186, 26, 26;
+  --bs-body-bg: #ffffff;
+  --bs-body-bg-rgb: 255, 255, 255;
+  --bs-tertiary-bg: #fcf9f4;
+  --bs-tertiary-bg-rgb: 252, 249, 244;
+  --bs-body-color: #1c1c19;
+  --bs-body-color-rgb: 28, 28, 25;
+  --bs-border-color: #ddc0ba;
+  --bs-link-color: #9e3c26;
+  --bs-link-color-rgb: 158, 60, 38;
+  --bs-link-hover-color: #86311f;
+  --bs-link-hover-color-rgb: 134, 49, 31;
+}
+
+.btn-primary {
+  --bs-btn-bg: #9e3c26;
+  --bs-btn-border-color: #9e3c26;
+  --bs-btn-hover-bg: #86311f;
+  --bs-btn-hover-border-color: #7f2f1e;
+  --bs-btn-active-bg: #7f2f1e;
+  --bs-btn-active-border-color: #762b1b;
+  --bs-btn-disabled-bg: #9e3c26;
+  --bs-btn-disabled-border-color: #9e3c26;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: #9e3c26;
+  --bs-btn-border-color: #9e3c26;
+  --bs-btn-hover-bg: #9e3c26;
+  --bs-btn-hover-border-color: #9e3c26;
+  --bs-btn-active-bg: #86311f;
+  --bs-btn-active-border-color: #86311f;
+  --bs-btn-disabled-color: #9e3c26;
+  --bs-btn-disabled-border-color: #9e3c26;
+}
+
+.card {
+  --bs-card-bg: #ffffff;
+  --bs-card-border-color: #ddc0ba;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: #9e3c26;
+  box-shadow: 0 0 0 0.25rem rgba(158, 60, 38, 0.2);
+}
