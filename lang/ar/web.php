@@ -37,6 +37,7 @@ return [
     'category' => 'التصنيف',
     'category_name' => 'اسم التصنيف',
     'search' => 'البحث',
+    'book_has_orders' => 'لا يمكن حذف هذا الكتاب لأنه مرتبط بطلبات.',
     'validation' => [
         'integer' => 'حقل :attribute يجب أن يكون عدداً صحيحاً.',
         'numeric' => 'حقل :attribute يجب أن يكون رقماً.',

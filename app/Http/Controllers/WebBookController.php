@@ -4,10 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Web\IndexBookRequest;
 use App\Http\Requests\Web\StoreBookRequest;
+use App\Http\Requests\Web\UpdateBookRequest;
+use App\Models\Book;
 use App\Services\BookService;
 use App\Services\CategoryService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class WebBookController extends Controller
 {
@@ -40,18 +44,31 @@ class WebBookController extends Controller
             ->with('success', trans('dashboard.book_created'));
     }
 
-    public function edit(): never
+    public function edit(Request $request, Book $book): View
     {
-        abort(501);
+        return view('dashboard.books.edit', [
+            'book' => $this->books->find($book, $request->user()->id),
+            'categories' => $this->categories->list(),
+        ]);
     }
 
-    public function update(): never
+    public function update(UpdateBookRequest $request, Book $book): RedirectResponse
     {
-        abort(501);
+        $this->books->update($book, $request->validated(), $request->user()->id);
+
+        return redirect()->route('dashboard.books.index')
+            ->with('success', trans('dashboard.book_updated'));
     }
 
-    public function destroy(): never
+    public function destroy(Book $book): RedirectResponse
     {
-        abort(501);
+        try {
+            $this->books->delete($book);
+        } catch (ValidationException) {
+            // رسالة الـ Service إنكليزية ثابتة، فمنترجمها للوحة
+            throw ValidationException::withMessages(['book' => __('web.book_has_orders')]);
+        }
+
+        return redirect()->back()->with('success', trans('dashboard.book_deleted'));
     }
 }
