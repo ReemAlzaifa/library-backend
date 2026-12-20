@@ -1285,7 +1285,8 @@
                             "enum": [
                                 "preparing",
                                 "sent",
-                                "received"
+                                "received",
+                                "returned"
                             ]
                         }
                     },
@@ -1531,7 +1532,7 @@
                 ],
                 "operationId": "updateOrderStatus",
                 "summary": "Update order status (owner only)",
-                "description": "Forward-only transitions: preparing to sent, then sent to received. Owner only: a borrower can only follow the order status and gets 403 if they try to change it. Moving to sent deducts stock once; if stock is insufficient the response is 422 with errors.status as an array and nothing is deducted.",
+                "description": "Forward-only transitions: preparing to sent, then sent to received, then received to returned. Owner only: a borrower can only follow the order status and gets 403 if they try to change it. Moving to sent deducts stock once; if stock is insufficient the response is 422 with errors.status as an array and nothing is deducted. Moving to returned restores the stock once.",
                 "security": [
                     {
                         "bearerAuth": []
@@ -2391,8 +2392,9 @@
                                         "total_borrowed_books": 40,
                                         "orders_by_status": {
                                             "preparing": 5,
-                                            "sent": 10,
-                                            "received": 10
+                                            "sent": 8,
+                                            "received": 10,
+                                            "returned": 2
                                         },
                                         "daily": [
                                             {
@@ -3199,7 +3201,8 @@
                         "enum": [
                             "preparing",
                             "sent",
-                            "received"
+                            "received",
+                            "returned"
                         ]
                     },
                     "payment_status": {
@@ -3393,7 +3396,8 @@
                         "enum": [
                             "preparing",
                             "sent",
-                            "received"
+                            "received",
+                            "returned"
                         ]
                     }
                 }
@@ -3572,6 +3576,9 @@
                                 "type": "integer"
                             },
                             "received": {
+                                "type": "integer"
+                            },
+                            "returned": {
                                 "type": "integer"
                             }
                         }

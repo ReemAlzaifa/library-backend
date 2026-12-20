@@ -19,6 +19,7 @@ return [
     'status' => [
         'preparing' => 'قيد التجهيز',
         'sent' => 'تم الإرسال',
+        'returned' => 'تم الإرجاع',
         'received' => 'تم الاستلام',
     ],
 ];

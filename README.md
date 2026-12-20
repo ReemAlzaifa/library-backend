@@ -83,7 +83,7 @@ Demo data: 5 categories, 15 books ("The Selfish Gene" has quantity 0 to test out
 | GET | `/orders` | Any logged-in user | List orders (borrower: own orders, owner: all) |
 | POST | `/orders` | Borrower | Create an order |
 | GET | `/orders/{order}` | Owner / Borrower (own order) | Order details |
-| PATCH | `/orders/{order}/status` | Owner | Move the status forward: preparing, sent, received. A borrower only follows the status (403 on change) |
+| PATCH | `/orders/{order}/status` | Owner | Move the status forward: preparing, sent, received, returned. Moving to returned restores the stock. A borrower only follows the status (403 on change) |
 | PATCH | `/orders/{order}/payment` | Owner | Set the payment status (paid / unpaid) |
 | GET | `/payment-info` | Any logged-in user | Library account details for transfer payments (`instructions` follows `Accept-Language`) |
 | POST | `/orders/{order}/payment-proof` | Borrower (own order) | Upload a payment proof PDF (`multipart/form-data`, field `proof`, PDF only, max 5 MB). Only for unpaid `transfer` orders; uploading again replaces the file |
@@ -103,7 +103,7 @@ Full request and response details: `docs/api/openapi.json`.
 - Roles: `owner` and `borrower`. Registration always creates a `borrower`.
 - Email verification: registration needs an email. The account stays unverified (no token) until the 6-digit code sent to that email is confirmed (valid 10 minutes, 5 attempts, 60 seconds between codes). Older accounts without an email can still log in.
 - Only a borrower can create an order. The server computes prices and totals and never trusts values from the app. The whole operation runs in one DB transaction. Asking for more than the available quantity returns 422.
-- Order status only moves forward: `preparing` to `sent` to `received`. Only the owner changes the status. A borrower only follows it and gets 403 if they try to change it.
+- Order status only moves forward: `preparing` to `sent` to `received` to `returned`. Stock is deducted once at `sent` and restored once at `returned`. Only the owner changes the status. A borrower only follows it and gets 403 if they try to change it.
 - Stock is deducted once, when the order moves to `sent`, inside a transaction with row locks. If the stock is not enough the request returns 422.
 - Payment status (`unpaid` / `paid`) is changed by the owner only. Payment method is `cash`, `card` or `transfer` (a choice only, no card data is stored).
 - Transfer payments: with `transfer` the borrower sends the money to the library account shown by `GET /payment-info`, then uploads the receipt as a PDF (optional, PDF only, max 5 MB, stored privately and served only to the owner and the order's borrower). The server does not verify the receipt: the owner decides when the order becomes `paid`.
