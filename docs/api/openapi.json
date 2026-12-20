@@ -809,6 +809,7 @@
                                                 "price": 15.5,
                                                 "quantity": 4,
                                                 "cover_image": null,
+                                                "cover_image_url": null,
                                                 "is_favorite": false,
                                                 "category": {
                                                     "id": 2,
@@ -899,6 +900,7 @@
                                         "price": 15.5,
                                         "quantity": 4,
                                         "cover_image": null,
+                                        "cover_image_url": null,
                                         "is_favorite": false,
                                         "category": {
                                             "id": 2,
@@ -1006,6 +1008,7 @@
                                         "price": 15.5,
                                         "quantity": 0,
                                         "cover_image": null,
+                                        "cover_image_url": null,
                                         "is_favorite": false,
                                         "category": {
                                             "id": 2,
@@ -1093,6 +1096,7 @@
                                         "price": 20,
                                         "quantity": 10,
                                         "cover_image": null,
+                                        "cover_image_url": null,
                                         "is_favorite": false,
                                         "category": {
                                             "id": 2,
@@ -2163,6 +2167,7 @@
                                                 "price": 15.5,
                                                 "quantity": 3,
                                                 "cover_image": null,
+                                                "cover_image_url": null,
                                                 "is_favorite": true,
                                                 "category": {
                                                     "id": 1,
@@ -2242,6 +2247,7 @@
                                         "price": 15.5,
                                         "quantity": 3,
                                         "cover_image": null,
+                                        "cover_image_url": null,
                                         "is_favorite": true,
                                         "category": {
                                             "id": 1,
@@ -2311,6 +2317,7 @@
                                         "price": 15.5,
                                         "quantity": 3,
                                         "cover_image": null,
+                                        "cover_image_url": null,
                                         "is_favorite": false,
                                         "category": {
                                             "id": 1,
@@ -2974,7 +2981,14 @@
                     },
                     "cover_image": {
                         "type": "string",
-                        "nullable": true
+                        "nullable": true,
+                        "description": "Raw storage path (e.g. covers/abc.png). Prefer cover_image_url."
+                    },
+                    "cover_image_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "nullable": true,
+                        "description": "Full public URL of the cover, or null when the book has no cover. Built from APP_URL, so on a phone or emulator APP_URL must be an address the device can reach. Covers are uploaded from the web dashboard only; the API does not accept uploads."
                     },
                     "is_favorite": {
                         "type": "boolean",

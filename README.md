@@ -29,6 +29,7 @@ php artisan key:generate
 
 ~~~powershell
 php artisan migrate:fresh --seed
+php artisan storage:link
 php artisan serve
 ~~~
 
@@ -36,6 +37,8 @@ The API is now at `http://127.0.0.1:8000/api/v1` and the dashboard at `http://12
 
 Notes:
 
+- Book covers are uploaded from the dashboard and stored in `storage/app/public/covers`. Run `php artisan storage:link` once on every machine so the images are served from `/storage`.
+- `cover_image_url` in the API is built from `APP_URL`. For a phone or an emulator set `APP_URL` to an address the device can reach (not `localhost`).
 - Sessions, cache and queue use the `database` driver (see `.env.example`), so run the migrations before opening the dashboard.
 - The seeders refuse to run when `APP_ENV=production`.
 - `copy` is the Windows command; on macOS/Linux use `cp`.
