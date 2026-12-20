@@ -8,6 +8,7 @@ use App\Models\Notification;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\User;
+use App\Services\ReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -160,6 +161,21 @@ class OrderReturnTest extends TestCase
         $this->assertSame(1, Notification::where('type', 'return_reminder')->count());
         $this->assertNull(OrderItem::where('order_id', $returned->id)->first()->reminder_sent_at);
         $this->assertNotNull(OrderItem::where('order_id', $received->id)->first()->reminder_sent_at);
+    }
+
+    public function test_report_counts_returned_orders(): void
+    {
+        $this->makeOrderDirect('returned', 1, now()->addDays(10)->format('Y-m-d'));
+        $this->makeOrderDirect('received', 1, now()->addDays(10)->format('Y-m-d'));
+
+        $report = app(ReportService::class)->summary(
+            now()->subDay()->format('Y-m-d'),
+            now()->addDay()->format('Y-m-d')
+        );
+
+        $this->assertSame(1, $report['orders_by_status']['returned']);
+        $this->assertSame(1, $report['orders_by_status']['received']);
+        $this->assertSame(2, $report['total_orders']);
     }
 
     public function test_orders_can_be_filtered_by_returned_status(): void

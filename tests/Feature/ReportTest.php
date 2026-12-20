@@ -70,6 +70,7 @@ class ReportTest extends TestCase
             ->assertJsonPath('data.orders_by_status.preparing', 1)
             ->assertJsonPath('data.orders_by_status.sent', 0)
             ->assertJsonPath('data.orders_by_status.received', 1)
+            ->assertJsonPath('data.orders_by_status.returned', 0)
             ->assertJsonCount(3, 'data.daily')
             ->assertJsonPath('data.daily.0.orders', 1)
             ->assertJsonPath('data.daily.0.books', 3)
@@ -91,6 +92,7 @@ class ReportTest extends TestCase
             ->assertJsonPath('data.orders_by_status.preparing', 0)
             ->assertJsonPath('data.orders_by_status.sent', 0)
             ->assertJsonPath('data.orders_by_status.received', 0)
+            ->assertJsonPath('data.orders_by_status.returned', 0)
             ->assertJsonCount(3, 'data.daily');
     }
 

@@ -13,7 +13,7 @@ class ReportService
     public const DEFAULT_LIMIT = 10;
 
     private const MAX_DAYS = 366;
-    private const STATUSES = ['preparing', 'sent', 'received'];
+    private const STATUSES = ['preparing', 'sent', 'received', 'returned'];
 
     public function summary(?string $from, ?string $to): array
     {
