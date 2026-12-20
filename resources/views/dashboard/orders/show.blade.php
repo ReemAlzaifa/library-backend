@@ -9,7 +9,7 @@
 @section('content')
 @php
     // الانتقال للأمام فقط: preparing -> sent -> received
-    $next = ['preparing' => 'sent', 'sent' => 'received'][$order->status] ?? null;
+    $next = ['preparing' => 'sent', 'sent' => 'received', 'received' => 'returned'][$order->status] ?? null;
 @endphp
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -35,7 +35,7 @@
 
                     <dt class="col-sm-4">{{ trans('dashboard.order_status') }}</dt>
                     <dd class="col-sm-8">
-                        <span class="badge {{ match ($order->status) { 'sent' => 'text-bg-primary', 'received' => 'text-bg-success', default => 'text-bg-secondary' } }}">
+                        <span class="badge {{ match ($order->status) { 'sent' => 'text-bg-primary', 'received' => 'text-bg-success', 'returned' => 'text-bg-dark', default => 'text-bg-secondary' } }}">
                             {{ trans('web.status.'.$order->status) }}
                         </span>
                     </dd>
@@ -102,16 +102,16 @@
                 <h2 class="h6 mb-3">{{ trans('dashboard.order_status') }}</h2>
                 @if ($next)
                     <form method="POST" action="{{ route('dashboard.orders.status', $order) }}" class="m-0"
-                          @if ($next === 'sent') onsubmit="return confirm(@js(trans('dashboard.confirm_sent')))" @endif>
+                          @if (in_array($next, ['sent', 'returned'], true)) onsubmit="return confirm(@js(trans('dashboard.confirm_'.$next)))" @endif>
                         @csrf
                         @method('PATCH')
                         <input type="hidden" name="status" value="{{ $next }}">
                         <button type="submit" class="btn btn-primary">
-                            {{ $next === 'sent' ? trans('dashboard.mark_sent') : trans('dashboard.mark_received') }}
+                            {{ trans('dashboard.mark_'.$next) }}
                         </button>
                     </form>
                 @else
-                    <span class="badge text-bg-success">{{ trans('web.status.received') }}</span>
+                    <span class="badge text-bg-dark">{{ trans('web.status.returned') }}</span>
                 @endif
             </div>
         </div>

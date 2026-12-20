@@ -70,6 +70,8 @@ return [
     'mark_sent' => 'Mark as sent',
     'mark_received' => 'Mark as received',
     'confirm_sent' => 'Sending deducts the quantities from stock. Continue?',
+    'mark_returned' => 'Mark as returned',
+    'confirm_returned' => 'Returning adds the quantities back to stock. Continue?',
     'update_payment' => 'Update payment',
     'payment_proof' => 'Payment proof',
     'download_proof' => 'Download proof (PDF)',

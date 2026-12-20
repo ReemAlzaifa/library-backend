@@ -17,7 +17,7 @@
         <label for="status" class="form-label">{{ trans('dashboard.order_status') }}</label>
         <select id="status" name="status" class="form-select">
             <option value="">{{ trans('dashboard.all_statuses') }}</option>
-            @foreach (['preparing', 'sent', 'received'] as $key)
+            @foreach (['preparing', 'sent', 'received', 'returned'] as $key)
                 <option value="{{ $key }}" @selected((string) $status === $key)>{{ trans('web.status.'.$key) }}</option>
             @endforeach
         </select>
@@ -53,7 +53,7 @@
                     <td>{{ $order->created_at->format('Y-m-d H:i') }}</td>
                     <td>{{ number_format((float) $order->total_price, 2) }}</td>
                     <td>
-                        <span class="badge {{ match ($order->status) { 'sent' => 'text-bg-primary', 'received' => 'text-bg-success', default => 'text-bg-secondary' } }}">
+                        <span class="badge {{ match ($order->status) { 'sent' => 'text-bg-primary', 'received' => 'text-bg-success', 'returned' => 'text-bg-dark', default => 'text-bg-secondary' } }}">
                             {{ trans('web.status.'.$order->status) }}
                         </span>
                     </td>
