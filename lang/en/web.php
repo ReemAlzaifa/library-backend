@@ -29,6 +29,7 @@ return [
         'preparing' => 'Preparing',
         'sent' => 'Sent',
         'received' => 'Received',
+        'returned' => 'Returned',
     ],
     'switch_language' => 'العربية',
     'title' => 'Title',

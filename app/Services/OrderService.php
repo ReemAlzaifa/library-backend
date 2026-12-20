@@ -16,7 +16,7 @@ class OrderService
     private const MAX_PER_PAGE = 50;
 
     // الانتقالات المسموحة (للأمام فقط)
-    private const NEXT_STATUS = ['preparing' => 'sent', 'sent' => 'received'];
+    private const NEXT_STATUS = ['preparing' => 'sent', 'sent' => 'received', 'received' => 'returned'];
 
     public function create(User $user, array $data): Order
     {
@@ -113,6 +113,10 @@ class OrderService
                 $this->deductStock($locked);
             }
 
+            if ($to === 'returned') {
+                $this->restoreStock($locked);
+            }
+
             $locked->update(['status' => $to]);
 
             $this->notify(
@@ -157,6 +161,22 @@ class OrderService
 
         foreach ($items as $item) {
             $books[$item->book_id]->decrement('quantity', $item->quantity);
+        }
+    }
+
+    // إرجاع الكميات للمخزون بنفس ترتيب القفل المستخدم بالخصم حتى ما يصير deadlock
+    private function restoreStock(Order $order): void
+    {
+        $items = $order->items()->get();
+
+        $books = Book::whereIn('id', $items->pluck('book_id'))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        foreach ($items as $item) {
+            $books[$item->book_id]->increment('quantity', $item->quantity);
         }
     }
 

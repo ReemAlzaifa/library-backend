@@ -20,5 +20,6 @@ return [
         'preparing' => 'preparing',
         'sent' => 'sent',
         'received' => 'received',
+        'returned' => 'returned',
     ],
 ];

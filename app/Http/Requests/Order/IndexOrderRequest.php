@@ -14,7 +14,7 @@ class IndexOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['nullable', 'in:preparing,sent,received'],
+            'status' => ['nullable', 'in:preparing,sent,received,returned'],
             'per_page' => ['nullable', 'integer', 'min:1'],
         ];
     }
