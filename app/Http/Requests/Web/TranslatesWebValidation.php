@@ -17,6 +17,11 @@ trait TranslatesWebValidation
             'exists' => __('web.validation.exists'),
             'unique' => __('web.validation.unique'),
             'in' => __('web.validation.in'),
+            'image' => __('web.validation.image'),
+            'mimes' => __('web.validation.mimes'),
+            'uploaded' => __('web.validation.uploaded'),
+            // حجم الملف بالكيلوبايت مو بعدد الأحرف
+            'cover.max' => __('web.validation.max_file'),
             // الحقول الرقمية ما بتنقاس بعدد الأحرف
             'price.max' => __('web.validation.max_numeric'),
             'quantity.max' => __('web.validation.max_numeric'),
@@ -40,6 +45,7 @@ trait TranslatesWebValidation
             'search' => __('web.search'),
             'status' => __('web.status_label'),
             'payment_status' => __('web.payment_status'),
+            'cover' => __('web.cover'),
         ];
     }
 }

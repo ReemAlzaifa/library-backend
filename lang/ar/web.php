@@ -31,6 +31,7 @@ return [
         'returned' => 'تم الإرجاع',
         'received' => 'تم الاستلام',
     ],
+    'cover' => 'صورة الغلاف',
     'switch_language' => 'English',
     'title' => 'العنوان',
     'description' => 'الوصف',
@@ -44,6 +45,10 @@ return [
     'order_stock_short' => 'الكمية المتوفرة لا تكفي لإرسال الطلب.',
     'order_transition_invalid' => 'لا يمكن الانتقال إلى هذه الحالة.',
     'validation' => [
+        'image' => 'حقل :attribute يجب أن يكون صورة.',
+        'mimes' => 'حقل :attribute يجب أن يكون من نوع: :values.',
+        'uploaded' => 'تعذّر رفع :attribute.',
+        'max_file' => 'حجم :attribute يجب ألا يتجاوز :max كيلوبايت.',
         'in' => 'قيمة :attribute المختارة غير صالحة.',
         'integer' => 'حقل :attribute يجب أن يكون عدداً صحيحاً.',
         'numeric' => 'حقل :attribute يجب أن يكون رقماً.',

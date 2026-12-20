@@ -31,6 +31,7 @@ return [
         'received' => 'Received',
         'returned' => 'Returned',
     ],
+    'cover' => 'Cover image',
     'switch_language' => 'العربية',
     'title' => 'Title',
     'description' => 'Description',
@@ -44,6 +45,10 @@ return [
     'order_stock_short' => 'Not enough stock to send this order.',
     'order_transition_invalid' => 'This status change is not allowed.',
     'validation' => [
+        'image' => 'The :attribute must be an image.',
+        'mimes' => 'The :attribute must be a file of type: :values.',
+        'uploaded' => 'The :attribute failed to upload.',
+        'max_file' => 'The :attribute must not be larger than :max kilobytes.',
         'in' => 'The selected :attribute is invalid.',
         'integer' => 'The :attribute field must be a whole number.',
         'numeric' => 'The :attribute field must be a number.',
