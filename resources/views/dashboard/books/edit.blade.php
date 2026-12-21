@@ -13,7 +13,7 @@
 </div>
 
 {{-- رسائل النجاح وأخطاء book و status بيعرضها الـ layout، فما منكررها هون --}}
-<form method="POST" action="{{ route('dashboard.books.update', $book) }}" class="card card-body col-lg-8">
+<form method="POST" action="{{ route('dashboard.books.update', $book) }}" enctype="multipart/form-data" class="card card-body col-lg-8">
     @csrf
     @method('PUT')
 
@@ -43,7 +43,8 @@
                    class="form-control @error('name') is-invalid @enderror"
                    placeholder="{{ trans('dashboard.new_category_placeholder') }}">
             <button type="submit" class="btn btn-outline-secondary"
-                    formaction="{{ route('dashboard.categories.store') }}" formnovalidate>
+                    formaction="{{ route('dashboard.categories.store') }}" formnovalidate
+                    name="_method" value="POST">
                 {{ trans('dashboard.add_category') }}
             </button>
         </div>
@@ -80,6 +81,22 @@
         <textarea id="description" name="description" rows="4"
                   class="form-control @error('description') is-invalid @enderror">{{ old('description', $book->description) }}</textarea>
         @error('description')<div class="invalid-feedback">{{ $message }}</div>@enderror
+    </div>
+
+    <div class="mb-4">
+        <label for="cover" class="form-label">
+            {{ trans('dashboard.cover') }}
+            <span class="text-body-secondary small">({{ trans('dashboard.optional') }})</span>
+        </label>
+        @if ($book->cover_image)
+            <div class="mb-2">
+                <img src="{{ asset('storage/'.$book->cover_image) }}" alt="{{ trans('dashboard.cover') }}"
+                     class="img-thumbnail" style="max-height: 160px;">
+            </div>
+        @endif
+        <input type="file" id="cover" name="cover" accept="image/jpeg,image/png,image/webp"
+               class="form-control @error('cover') is-invalid @enderror">
+        @error('cover')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
 
     <div class="d-flex gap-2">

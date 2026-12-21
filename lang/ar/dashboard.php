@@ -21,6 +21,7 @@ return [
     'back_to_books' => 'العودة إلى الكتب',
     'title' => 'اسم الكتاب',
     'author' => 'المؤلف',
+    'cover' => 'صورة الغلاف',
     'category' => 'التصنيف',
     'choose_category' => 'اختر التصنيف',
     'all_categories' => 'كل التصنيفات',

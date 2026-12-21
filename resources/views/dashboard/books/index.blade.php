@@ -39,6 +39,7 @@
         <table class="table table-striped align-middle mb-0">
             <thead>
                 <tr>
+                    <th>{{ trans('dashboard.cover') }}</th>
                     <th>{{ trans('dashboard.title') }}</th>
                     <th>{{ trans('dashboard.author') }}</th>
                     <th>{{ trans('dashboard.category') }}</th>
@@ -50,6 +51,11 @@
             <tbody>
             @forelse ($books as $book)
                 <tr>
+                    <td>
+                        @if ($book->cover_image)
+                            <img src="{{ asset('storage/'.$book->cover_image) }}" alt="" width="40" height="56" class="rounded" style="object-fit: cover;">
+                        @endif
+                    </td>
                     <td>{{ $book->title }}</td>
                     <td>{{ $book->author }}</td>
                     <td>{{ $book->category?->name }}</td>
@@ -74,7 +80,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="6" class="text-center text-body-secondary">{{ trans('dashboard.no_books') }}</td>
+                    <td colspan="7" class="text-center text-body-secondary">{{ trans('dashboard.no_books') }}</td>
                 </tr>
             @endforelse
             </tbody>
