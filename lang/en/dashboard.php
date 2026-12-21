@@ -21,6 +21,7 @@ return [
     'back_to_books' => 'Back to books',
     'title' => 'Book title',
     'author' => 'Author',
+    'cover' => 'Cover image',
     'category' => 'Category',
     'choose_category' => 'Choose a category',
     'all_categories' => 'All categories',

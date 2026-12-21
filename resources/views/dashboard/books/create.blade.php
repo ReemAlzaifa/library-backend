@@ -13,7 +13,7 @@
 </div>
 
 {{-- رسائل النجاح وأخطاء book و status بيعرضها الـ layout، فما منكررها هون --}}
-<form method="POST" action="{{ route('dashboard.books.store') }}" class="card card-body col-lg-8">
+<form method="POST" action="{{ route('dashboard.books.store') }}" enctype="multipart/form-data" class="card card-body col-lg-8">
     @csrf
 
     {{-- زر الحفظ الافتراضي: أول submit بالـ DOM، فكبسة Enter تحفظ الكتاب وما تضيف تصنيف --}}
@@ -79,6 +79,16 @@
         <textarea id="description" name="description" rows="4"
                   class="form-control @error('description') is-invalid @enderror">{{ old('description') }}</textarea>
         @error('description')<div class="invalid-feedback">{{ $message }}</div>@enderror
+    </div>
+
+    <div class="mb-4">
+        <label for="cover" class="form-label">
+            {{ trans('dashboard.cover') }}
+            <span class="text-body-secondary small">({{ trans('dashboard.optional') }})</span>
+        </label>
+        <input type="file" id="cover" name="cover" accept="image/jpeg,image/png,image/webp"
+               class="form-control @error('cover') is-invalid @enderror">
+        @error('cover')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
 
     <div class="d-flex gap-2">
